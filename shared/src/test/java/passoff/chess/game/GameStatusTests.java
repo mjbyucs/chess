@@ -168,6 +168,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInCheckmate(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECKMATE);
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_CHECKMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
 
@@ -190,6 +191,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInCheckmate(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECKMATE);
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_CHECKMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
 
@@ -211,6 +213,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInStalemate(ChessGame.TeamColor.WHITE), MISSING_WHITE_STALEMATE);
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
     @Test
@@ -231,5 +234,18 @@ public class GameStatusTests {
 
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_STALEMATE);
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
+        Assertions.assertTrue(game.isGameOver());
+    }
+
+    @Test
+    @DisplayName("Game Over Due to Resignation")
+    public void resignationEndsGame() {
+        var game = new ChessGame();
+        Assertions.assertFalse(game.isGameOver());
+        Assertions.assertNull(game.getColorResigned());
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        Assertions.assertTrue(game.isGameOver());
+        Assertions.assertNotEquals(ChessGame.TeamColor.BLACK, game.getColorResigned());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getColorResigned());
     }
 }

@@ -18,12 +18,14 @@ public class ChessGame {
     private ChessBoard gameBoard;
     private SpecialMovesState gameMoveState;
     private TeamColor whoseMove;
+    private TeamColor colorResigned;
 
     public ChessGame() {
         gameBoard = new ChessBoard();
         gameBoard.resetBoard();
         gameMoveState = new SpecialMovesState(gameBoard);
         whoseMove = TeamColor.WHITE;        // white starts
+        colorResigned = null;
     }
 
     /**
@@ -299,6 +301,19 @@ public class ChessGame {
     public boolean isInStalemate(TeamColor teamColor) {
         Objects.requireNonNull(teamColor, "teamColor");
         return !isInCheck(teamColor) && getAllLegalMovesForColor(teamColor).isEmpty();
+    }
+
+    public TeamColor getColorResigned() {
+        return colorResigned;
+    }
+
+    public void setColorResigned(TeamColor colorResigned) {
+        this.colorResigned = colorResigned;
+    }
+
+    public boolean isGameOver() {
+        return colorResigned != null || isInCheckmate(TeamColor.WHITE) || isInCheckmate(TeamColor.BLACK)
+                || isInStalemate(TeamColor.WHITE) || isInStalemate(TeamColor.BLACK);
     }
 
     /**
