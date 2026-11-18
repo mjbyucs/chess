@@ -345,11 +345,12 @@ public class ChessGame {
         ChessGame chessGame = (ChessGame) o;
         return Objects.equals(gameBoard, chessGame.gameBoard) &&
                 Objects.equals(gameMoveState, chessGame.gameMoveState) &&
-                whoseMove == chessGame.whoseMove;
+                whoseMove == chessGame.whoseMove &&
+                colorResigned == chessGame.colorResigned;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(gameBoard, gameMoveState, whoseMove);
+        return Objects.hash(gameBoard, gameMoveState, whoseMove, colorResigned);
     }
 }
