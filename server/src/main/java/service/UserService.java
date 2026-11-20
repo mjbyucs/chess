@@ -65,4 +65,17 @@ public class UserService {
         }
         authService.deleteAuthData(authData);
     }
+
+    public String getAuthorizedUsername(AuthorizationRequest authorizationRequest) throws UnauthorizedException {
+        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
+        if (authData == null) {
+            throw new UnauthorizedException();
+        }
+        UserData userData = userDAO.getUserData(authData.username());
+        if (userData == null) {
+            // this would be an error in our handling to have an authorization token without a corresponding user
+            throw new UnauthorizedException();
+        }
+        return userData.username();
+    }
 }

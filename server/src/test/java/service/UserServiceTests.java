@@ -3,10 +3,7 @@ package service;
 import dataaccess.*;
 import dataaccess.memory.MemoryAuthDataStore;
 import dataaccess.memory.MemoryUserDataStore;
-import model.AuthorizationRequest;
-import model.AuthorizedUserResult;
-import model.LoginRequest;
-import model.RegisterRequest;
+import model.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -202,6 +199,22 @@ public class UserServiceTests {
         Assertions.assertThrows(
                 UnauthorizedException.class,
                 () -> userService.logout(new AuthorizationRequest("bad"))
+        );
+    }
+
+    @Test
+    void authorizedUserRequest() throws AlreadyTakenException, UnauthorizedException {
+        RegisterRequest registerRequest = new RegisterRequest(USER_NAME, "passwd", USER_NAME + "@byu.edu");
+        AuthorizedUserResult authorizedUserResult = userService.register(registerRequest);
+        String user = userService.getAuthorizedUsername(new AuthorizationRequest(authorizedUserResult.authToken()));
+        Assertions.assertEquals(USER_NAME, user);
+    }
+
+    @Test
+    void unauthorizedUserRequest() {
+        Assertions.assertThrows(
+                UnauthorizedException.class,
+                () -> userService.getAuthorizedUsername(new AuthorizationRequest("bad"))
         );
     }
 }
