@@ -3,22 +3,29 @@ package service;
 import chess.ChessGame;
 import dataaccess.AlreadyTakenException;
 import dataaccess.GameDAO;
+import dataaccess.InvalidGameException;
 import dataaccess.UnauthorizedException;
 import model.AuthData;
 import model.AuthorizationRequest;
 import model.GameData;
 
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 
 public class GameService {
-    private final Object lock = new Object();
     private final GameDAO gameDAO;
     private final AuthService authService;
+    private final ConcurrentMap<Integer, Object> gameLocks = new ConcurrentHashMap<>();
 
     public GameService(GameDAO gameDAO, AuthService authService) {
         this.gameDAO = gameDAO;
         this.authService = authService;
+    }
+
+    private Object lockFor(int gameID) {
+        return gameLocks.computeIfAbsent(gameID, id -> new Object());
     }
 
     public int createGame(AuthorizationRequest authorizationRequest, String gameName) throws UnauthorizedException, AlreadyTakenException {
@@ -52,7 +59,7 @@ public class GameService {
             throw new IllegalArgumentException("Invalid playerColor");
         }
 
-        synchronized (lock) {
+        synchronized (lockFor(gameID)) {
             GameData gameData = getGame(gameID);
             if (gameData == null) {
                 throw new IllegalArgumentException("Invalid gameID");
@@ -76,5 +83,57 @@ public class GameService {
             throw new UnauthorizedException();
         }
         return gameDAO.getAllGames();
+    }
+
+    public ChessGame.TeamColor leaveGame(AuthorizationRequest authorizationRequest, int gameID)
+            throws UnauthorizedException, InvalidGameException {
+        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
+        if (authData == null) {
+            throw new UnauthorizedException();
+        }
+        synchronized (lockFor(gameID)) {
+            GameData gameData = getGame(gameID);
+            if (gameData == null) {
+                throw new InvalidGameException(gameID);
+            }
+            if (authData.username().equals(gameData.whiteUsername())) {
+                gameDAO.updatePlayerNames(gameData.gameID(), null, gameData.blackUsername());
+                return ChessGame.TeamColor.WHITE;
+            }
+            if (authData.username().equals(gameData.blackUsername())) {
+                gameDAO.updatePlayerNames(gameData.gameID(),  gameData.whiteUsername(), null);
+                return ChessGame.TeamColor.BLACK;
+            }
+            return null;
+        }
+    }
+
+    public boolean resignGame(AuthorizationRequest authorizationRequest, int gameID) throws UnauthorizedException, InvalidGameException {
+        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
+        if (authData == null) {
+            throw new UnauthorizedException();
+        }
+        synchronized (lockFor(gameID)) {
+            GameData gameData = getGame(gameID);
+            if (gameData == null) {
+                throw new InvalidGameException(gameID);
+            }
+
+            ChessGame.TeamColor resigningColor = null;
+            if (authData.username().equals(gameData.whiteUsername())) {
+                resigningColor = ChessGame.TeamColor.WHITE;
+            }
+            else if (authData.username().equals(gameData.blackUsername())) {
+                resigningColor = ChessGame.TeamColor.BLACK;
+            }
+            if (resigningColor != null) {
+                gameData.game().setColorResigned(resigningColor);
+                gameDAO.updateGame(gameID, gameData.game());
+                return true;
+            }
+            else {
+                return false;
+            }
+        }
     }
 }

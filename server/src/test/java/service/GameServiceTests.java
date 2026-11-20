@@ -1,5 +1,6 @@
 package service;
 
+import chess.ChessGame;
 import dataaccess.*;
 import dataaccess.memory.MemoryAuthDataStore;
 import dataaccess.memory.MemoryGameDataStore;
@@ -79,7 +80,7 @@ public class GameServiceTests {
         joinGameTestHelper("black");
     }
 
-    void joinGameTestHelper(String playerColor) throws UnauthorizedException, AlreadyTakenException {
+    private void joinGameTestHelper(String playerColor) throws UnauthorizedException, AlreadyTakenException {
         String gameName = "my game";
         int gameID = gameService.createGame(authorizationRequest, gameName);
         GameData gameData = gameService.getGame(gameID);
@@ -163,4 +164,110 @@ public class GameServiceTests {
         );
     }
 
+    @Test
+    void leaveGameWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "white");
+        gameService.joinGame(authorizationRequest, gameID, "black");
+        GameData gameData = gameService.getGame(gameID);
+        Assertions.assertEquals(DEFAULT_USER, gameData.whiteUsername());
+        Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
+
+        ChessGame.TeamColor playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        gameData = gameService.getGame(gameID);
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, playerColor);
+        Assertions.assertNull(gameData.whiteUsername());
+        Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
+    }
+
+    @Test
+    void leaveGameBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "black");
+        GameData gameData = gameService.getGame(gameID);
+        Assertions.assertNull(gameData.whiteUsername());
+        Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
+
+        chess.ChessGame.TeamColor playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        gameData = gameService.getGame(gameID);
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor);
+        Assertions.assertNull(gameData.whiteUsername());
+        Assertions.assertNull(gameData.blackUsername());
+    }
+
+    @Test
+    void leaveGameNotPlaying() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        ChessGame.TeamColor playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        Assertions.assertNull(playerColor);
+    }
+
+    @Test
+    void leaveGameUnauthorized() {
+        Assertions.assertThrows(
+                UnauthorizedException.class,
+                () -> gameService.leaveGame(new AuthorizationRequest("foo"), 0)
+        );
+    }
+
+    @Test
+    void leaveGameInvalid() {
+        InvalidGameException ex = Assertions.assertThrows(
+                InvalidGameException.class,
+                () -> gameService.leaveGame(authorizationRequest, 99)
+        );
+        Assertions.assertEquals(99, ex.getGameID());
+    }
+
+    @Test
+    void resignGameWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "white");
+        GameData gameData = gameService.getGame(gameID);
+        Assertions.assertFalse(gameData.game().isGameOver());
+
+        boolean successfullyResigned = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertTrue(successfullyResigned);
+        gameData = gameService.getGame(gameID);
+        Assertions.assertTrue(gameData.game().isGameOver());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, gameData.game().getColorResigned());
+    }
+
+    @Test
+    void resignGameBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "black");
+        GameData gameData = gameService.getGame(gameID);
+        Assertions.assertFalse(gameData.game().isGameOver());
+
+        boolean successfullyResigned = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertTrue(successfullyResigned);
+        gameData = gameService.getGame(gameID);
+        Assertions.assertTrue(gameData.game().isGameOver());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, gameData.game().getColorResigned());
+    }
+
+    @Test
+    void resignGameNotPlaying() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        boolean successfullyResigned = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertFalse(successfullyResigned);
+    }
+
+    @Test
+    void resignGameUnauthorized() {
+        Assertions.assertThrows(
+                UnauthorizedException.class,
+                () -> gameService.resignGame(new AuthorizationRequest("foo"), 0)
+        );
+    }
+
+    @Test
+    void resignGameInvalid() {
+        InvalidGameException ex = Assertions.assertThrows(
+                InvalidGameException.class,
+                () -> gameService.resignGame(authorizationRequest, 99)
+        );
+        Assertions.assertEquals(99, ex.getGameID());
+    }
 }
