@@ -10,6 +10,7 @@ import model.AuthorizationRequest;
 import model.GameData;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -85,7 +86,7 @@ public class GameService {
         return gameDAO.getAllGames();
     }
 
-    public ChessGame.TeamColor leaveGame(AuthorizationRequest authorizationRequest, int gameID)
+    public Optional<ChessGame.TeamColor> leaveGame(AuthorizationRequest authorizationRequest, int gameID)
             throws UnauthorizedException, InvalidGameException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
@@ -98,17 +99,17 @@ public class GameService {
             }
             if (authData.username().equals(gameData.whiteUsername())) {
                 gameDAO.updatePlayerNames(gameData.gameID(), null, gameData.blackUsername());
-                return ChessGame.TeamColor.WHITE;
+                return Optional.of(ChessGame.TeamColor.WHITE);
             }
             if (authData.username().equals(gameData.blackUsername())) {
                 gameDAO.updatePlayerNames(gameData.gameID(),  gameData.whiteUsername(), null);
-                return ChessGame.TeamColor.BLACK;
+                return Optional.of(ChessGame.TeamColor.BLACK);
             }
-            return null;
+            return Optional.empty();
         }
     }
 
-    public boolean resignGame(AuthorizationRequest authorizationRequest, int gameID) throws UnauthorizedException, InvalidGameException {
+    public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID) throws UnauthorizedException, InvalidGameException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
             throw new UnauthorizedException();
@@ -129,10 +130,10 @@ public class GameService {
             if (resigningColor != null) {
                 gameData.game().setColorResigned(resigningColor);
                 gameDAO.updateGame(gameID, gameData.game());
-                return true;
+                return Optional.of(resigningColor);
             }
             else {
-                return false;
+                return Optional.empty();
             }
         }
     }
