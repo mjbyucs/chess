@@ -11,12 +11,12 @@ public class SQLAuthDataStoreTests extends AbstractAuthDataStoreTests {
 
     private static final String DEFAULT_AUTH_TOKEN = "some_auth";
     private UserDAO userDAO;
-    private SQLTestHelper sqlTestHelper;
+    private TestSQLHelper sqlTestHelper;
     private final AuthData defaultAuth = new AuthData(DEFAULT_AUTH_TOKEN, "user");
 
     @Override
     protected AuthDAO createAuthDAO() {
-        sqlTestHelper = new SQLTestHelper();
+        sqlTestHelper = new TestSQLHelper();
         DatabaseManager.createDatabase();
         SQLUserDataStore userDataStore = new SQLUserDataStore(DatabaseManager::getConnection);
         userDataStore.addUserData(new UserData(defaultAuth.username(), "", ""));

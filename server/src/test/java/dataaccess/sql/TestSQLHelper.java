@@ -6,7 +6,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class SQLTestHelper {
+public class TestSQLHelper {
     private final AtomicBoolean failConnections = new AtomicBoolean(false);
 
     public Connection getConnection() {

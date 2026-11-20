@@ -43,6 +43,8 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
             "(gameName, gameState) VALUES (?, ?);";
     private static final String UPDATE_PLAYER_DATA = "UPDATE " + TABLE_NAME + " " +
             "SET %s = ? WHERE id = ?";
+    private static final String UPDATE_GAME_STATE = "UPDATE " + TABLE_NAME + " " +
+            "SET gameState = ? WHERE id = ?";
     private static final String QUERY_BY_GAMEID =
             "SELECT g.id, g.gameName, w.username as whitePlayerName, b.username as blackPlayerName, g.gameState " +
             "FROM " + TABLE_NAME + " g " +
@@ -108,7 +110,7 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
     }
 
     @Override
-    public GameData getGameByName(String gameName) {
+    public GameData getGameByName(@NotNull String gameName) {
         try (var conn = connectionProvider.get();
              var preparedStatement = conn.prepareStatement(QUERY_BY_GAMENAME)) {
             preparedStatement.setString(1, gameName);
@@ -178,6 +180,19 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
             throw new DataAccessException("failed to update player for game " + gameID, ex);
+        }
+    }
+
+    @Override
+    public void updateGame(int gameID, @NotNull ChessGame chessGame) {
+        String serializedGameState = gson.toJson(chessGame);
+        try (var conn = connectionProvider.get();
+             var preparedStatement = conn.prepareStatement(UPDATE_GAME_STATE)) {
+            preparedStatement.setString(1, serializedGameState);
+            preparedStatement.setInt(2, gameID);
+            preparedStatement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new DataAccessException("failed to update game state", ex);
         }
     }
 

@@ -92,6 +92,18 @@ abstract public class AbstractGameDataStoreTests {
     }
 
     @Test
+    void updateGameState() throws AlreadyTakenException {
+        int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
+        GameData gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertNotNull(gameData);
+        Assertions.assertFalse(gameData.game().isGameOver());
+        gameData.game().setColorResigned(ChessGame.TeamColor.WHITE);
+        gameDAO.updateGame(gameId, gameData.game());
+        GameData retrievedGameData = gameDAO.getGameByID(gameId);
+        Assertions.assertTrue(retrievedGameData.game().isGameOver());
+}
+
+    @Test
     void gameDeletion() throws AlreadyTakenException {
         // no game - shouldn't fail
         gameDAO.deleteGame(99);

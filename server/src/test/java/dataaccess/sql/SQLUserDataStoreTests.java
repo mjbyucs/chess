@@ -13,12 +13,12 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
 
     private static final String DEFAULT_USER_NAME = "bob";
     private SQLUserDataStore userDataStore;
-    private SQLTestHelper sqlTestHelper;
+    private TestSQLHelper sqlTestHelper;
     private final UserData defaultUser = new UserData(DEFAULT_USER_NAME, "marley", "peace@gmail.com");
 
     @Override
     protected UserDAO createUserDAO() {
-        sqlTestHelper = new SQLTestHelper();
+        sqlTestHelper = new TestSQLHelper();
         DatabaseManager.createDatabase();
         userDataStore = new SQLUserDataStore(sqlTestHelper::getConnection);
         return userDataStore;

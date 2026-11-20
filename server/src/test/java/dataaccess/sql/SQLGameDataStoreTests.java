@@ -2,17 +2,18 @@ package dataaccess.sql;
 
 import chess.ChessGame;
 import dataaccess.*;
+import model.GameData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 
 public class SQLGameDataStoreTests extends AbstractGameDataStoreTests {
-    private SQLTestHelper sqlTestHelper;
+    private TestSQLHelper sqlTestHelper;
     private SQLUserDataStore userDataStore;
 
     @Override
     protected UserDAO createUserDAO() {
-        sqlTestHelper = new SQLTestHelper();
+        sqlTestHelper = new TestSQLHelper();
         DatabaseManager.createDatabase();
         userDataStore = new SQLUserDataStore(DatabaseManager::getConnection);
         return userDataStore;
@@ -69,6 +70,18 @@ public class SQLGameDataStoreTests extends AbstractGameDataStoreTests {
         Assertions.assertThrows(
                 DataAccessException.class,
                 () -> gameDAO.updatePlayerNames(gameId, DEFAULT_USER_NAME, null)
+        );
+    }
+
+    @Test
+    void sqlExceptionOnUpdateGameState() throws AlreadyTakenException {
+        int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
+        GameData gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertNotNull(gameData);
+        sqlTestHelper.enableConnectionFailures();
+        Assertions.assertThrows(
+                DataAccessException.class,
+                () -> gameDAO.updateGame(gameId, gameData.game())
         );
     }
 
