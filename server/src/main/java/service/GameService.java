@@ -27,7 +27,7 @@ public class GameService {
     }
 
     private Object lockFor(int gameID) {
-        return gameLocks.computeIfAbsent(gameID, id -> new Object());
+        return gameLocks.computeIfAbsent(gameID, _ -> new Object());
     }
 
     public int createGame(AuthorizationRequest authorizationRequest, String gameName) throws UnauthorizedException, AlreadyTakenException {
