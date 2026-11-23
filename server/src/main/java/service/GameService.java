@@ -8,6 +8,7 @@ import dataaccess.UnauthorizedException;
 import model.AuthData;
 import model.AuthorizationRequest;
 import model.GameData;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
@@ -97,19 +98,24 @@ public class GameService {
             if (gameData == null) {
                 throw new InvalidGameException(gameID);
             }
-            if (authData.username().equals(gameData.whiteUsername())) {
-                gameDAO.updatePlayerNames(gameData.gameID(), null, gameData.blackUsername());
-                return Optional.of(ChessGame.TeamColor.WHITE);
+            Optional<ChessGame.TeamColor> leavingColor = getUserTeamColorFromGame(authData.username(), gameData);
+            if (leavingColor.isPresent()) {
+                String whitePlayerName = gameData.whiteUsername();
+                String blackPlayerName = gameData.blackUsername();
+                if (ChessGame.TeamColor.WHITE.equals(leavingColor.get())) {
+                    whitePlayerName = null;
+                }
+                else {
+                    blackPlayerName = null;
+                }
+                gameDAO.updatePlayerNames(gameData.gameID(), whitePlayerName, blackPlayerName);
             }
-            if (authData.username().equals(gameData.blackUsername())) {
-                gameDAO.updatePlayerNames(gameData.gameID(),  gameData.whiteUsername(), null);
-                return Optional.of(ChessGame.TeamColor.BLACK);
-            }
-            return Optional.empty();
+            return leavingColor;
         }
     }
 
-    public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID) throws UnauthorizedException, InvalidGameException {
+    public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID)
+            throws UnauthorizedException, InvalidGameException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
             throw new UnauthorizedException();
@@ -120,21 +126,40 @@ public class GameService {
                 throw new InvalidGameException(gameID);
             }
 
-            ChessGame.TeamColor resigningColor = null;
-            if (authData.username().equals(gameData.whiteUsername())) {
-                resigningColor = ChessGame.TeamColor.WHITE;
-            }
-            else if (authData.username().equals(gameData.blackUsername())) {
-                resigningColor = ChessGame.TeamColor.BLACK;
-            }
-            if (resigningColor != null) {
-                gameData.game().setColorResigned(resigningColor);
+            Optional<ChessGame.TeamColor> resigningColor = getUserTeamColorFromGame(authData.username(), gameData);
+            if (resigningColor.isPresent()) {
+                gameData.game().setColorResigned(resigningColor.get());
                 gameDAO.updateGame(gameID, gameData.game());
-                return Optional.of(resigningColor);
             }
-            else {
-                return Optional.empty();
-            }
+            return resigningColor;
         }
+    }
+
+    public Optional<ChessGame.TeamColor> getPlayerColor(AuthorizationRequest authorizationRequest, Integer gameID)
+            throws UnauthorizedException, InvalidGameException {
+        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
+        if (authData == null) {
+            throw new UnauthorizedException();
+        }
+        synchronized (lockFor(gameID)) {
+            GameData gameData = getGame(gameID);
+            if (gameData == null) {
+                throw new InvalidGameException(gameID);
+            }
+
+            return getUserTeamColorFromGame(authData.username(), gameData);
+        }
+    }
+
+    @NotNull
+    private static Optional<ChessGame.TeamColor> getUserTeamColorFromGame(String username, GameData gameData) {
+        ChessGame.TeamColor playerColor = null;
+        if (username.equals(gameData.whiteUsername())) {
+            playerColor = ChessGame.TeamColor.WHITE;
+        }
+        else if (username.equals(gameData.blackUsername())) {
+            playerColor = ChessGame.TeamColor.BLACK;
+        }
+        return playerColor != null ? Optional.of(playerColor) : Optional.empty();
     }
 }

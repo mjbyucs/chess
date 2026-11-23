@@ -275,4 +275,46 @@ public class GameServiceTests {
         );
         Assertions.assertEquals(99, ex.getGameID());
     }
+
+    @Test
+    void getPlayerColorWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "white");
+        Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
+        Assertions.assertTrue(playerColor.isPresent());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, playerColor.get());
+    }
+
+    @Test
+    void getPlayerColorBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        gameService.joinGame(authorizationRequest, gameID, "black");
+        Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
+        Assertions.assertTrue(playerColor.isPresent());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor.get());
+    }
+
+    @Test
+    void getPlayerColorNone() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
+        Assertions.assertTrue(playerColor.isEmpty());
+    }
+
+    @Test
+    void playerColorUnauthorized() {
+        Assertions.assertThrows(
+                UnauthorizedException.class,
+                () -> gameService.getPlayerColor(new AuthorizationRequest("foo"), 0)
+        );
+    }
+
+    @Test
+    void playerColorGameInvalid() {
+        InvalidGameException ex = Assertions.assertThrows(
+                InvalidGameException.class,
+                () -> gameService.getPlayerColor(authorizationRequest, 99)
+        );
+        Assertions.assertEquals(99, ex.getGameID());
+    }
 }
