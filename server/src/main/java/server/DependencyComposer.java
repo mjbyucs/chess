@@ -7,9 +7,7 @@ import dataaccess.memory.MemoryUserDataStore;
 import dataaccess.sql.SQLAuthDataStore;
 import dataaccess.sql.SQLGameDataStore;
 import dataaccess.sql.SQLUserDataStore;
-import handler.DataStoreHandler;
-import handler.GameHandler;
-import handler.UserHandler;
+import handler.*;
 import service.AuthService;
 import service.DatabaseService;
 import service.GameService;
@@ -19,6 +17,7 @@ public class DependencyComposer {
     private final GameHandler gameHandler;
     private final UserHandler userHandler;
     private final DataStoreHandler dataStoreHandler;
+    private final WebSocketHandler webSocketHandler;
 
     public enum StorageType {
         MEMORY,
@@ -35,6 +34,7 @@ public class DependencyComposer {
         AuthDAO authDAO;
         UserDAO userDAO;
         GameDAO gameDAO;
+
         if (storageType == StorageType.MEMORY) {
             MemoryUserDataStore userDataStore = new MemoryUserDataStore();
             authDAO = new MemoryAuthDataStore();
@@ -49,21 +49,12 @@ public class DependencyComposer {
             userDAO = userDataStore;
         }
         AuthService authService = new AuthService(authDAO);
-        this.gameHandler = createGameHandler(gameDAO, authService);
-        this.userHandler = createUserHandler(userDAO, authService);
-        this.dataStoreHandler = createDataStoreHandler(authDAO, gameDAO, userDAO);
-    }
-
-    private GameHandler createGameHandler(GameDAO gameDAO, AuthService authService) {
-        return new GameHandler(new GameService(gameDAO, authService));
-    }
-
-    private UserHandler createUserHandler(UserDAO userDAO, AuthService authService) {
-        return new UserHandler(new UserService(userDAO, authService));
-    }
-
-    private DataStoreHandler createDataStoreHandler(AuthDAO authDAO, GameDAO gameDAO, UserDAO userDAO) {
-        return new DataStoreHandler(new DatabaseService(authDAO, gameDAO, userDAO));
+        UserService userService = new UserService(userDAO, authService);
+        GameService gameService = new GameService(gameDAO, authService);
+        this.gameHandler = new GameHandler(gameService);
+        this.userHandler = new UserHandler(userService);
+        this.dataStoreHandler = new DataStoreHandler(new DatabaseService(authDAO, gameDAO, userDAO));
+        this.webSocketHandler = new WebSocketHandler(new ConnectionManager(), userService, gameService);
     }
 
     public GameHandler getGameHandler() {
@@ -76,5 +67,9 @@ public class DependencyComposer {
 
     public DataStoreHandler getDataStoreHandler() {
         return dataStoreHandler;
+    }
+
+    public WebSocketHandler getWebSocketHandler() {
+        return webSocketHandler;
     }
 }
