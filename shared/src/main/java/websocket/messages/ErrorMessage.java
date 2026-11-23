@@ -5,7 +5,7 @@ public class ErrorMessage extends ServerMessage {
 
     public ErrorMessage(String errorMessage) {
         super(ServerMessageType.ERROR);
-        this.errorMessage = errorMessage;
+        this.errorMessage = "ERROR: " + errorMessage;
     }
 
     public String getErrorMessage() {
