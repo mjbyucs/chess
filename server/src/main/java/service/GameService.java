@@ -1,9 +1,10 @@
 package service;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import dataaccess.AlreadyTakenException;
 import dataaccess.GameDAO;
-import dataaccess.InvalidGameException;
 import dataaccess.UnauthorizedException;
 import model.AuthData;
 import model.AuthorizationRequest;
@@ -14,12 +15,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.BiFunction;
 
 
 public class GameService {
     private final GameDAO gameDAO;
     private final AuthService authService;
     private final ConcurrentMap<Integer, Object> gameLocks = new ConcurrentHashMap<>();
+
+    public enum GameState {
+        WHITE_IN_CHECK,
+        BLACK_IN_CHECK,
+        WHITE_IN_CHECKMATE,
+        BLACK_IN_CHECKMATE,
+        STALEMATE,
+        IN_PROGRESS,
+        RESIGNED
+    }
 
     public GameService(GameDAO gameDAO, AuthService authService) {
         this.gameDAO = gameDAO;
@@ -42,7 +54,7 @@ public class GameService {
         return gameDAO.addGame(gameName, new ChessGame());
     }
 
-    protected GameData getGame(int gameID) {
+    public GameData getGame(int gameID) {
         return gameDAO.getGameByID(gameID);
     }
 
@@ -89,16 +101,9 @@ public class GameService {
 
     public Optional<ChessGame.TeamColor> leaveGame(AuthorizationRequest authorizationRequest, int gameID)
             throws UnauthorizedException, InvalidGameException {
-        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
-        if (authData == null) {
-            throw new UnauthorizedException();
-        }
-        synchronized (lockFor(gameID)) {
-            GameData gameData = getGame(gameID);
-            if (gameData == null) {
-                throw new InvalidGameException(gameID);
-            }
-            Optional<ChessGame.TeamColor> leavingColor = getUserTeamColorFromGame(authData.username(), gameData);
+        return validateUserAndGameTakeAction(authorizationRequest, gameID,
+                (username, gameData) -> {
+            Optional<ChessGame.TeamColor> leavingColor = getUserColorFromGame(username, gameData);
             if (leavingColor.isPresent()) {
                 String whitePlayerName = gameData.whiteUsername();
                 String blackPlayerName = gameData.blackUsername();
@@ -111,31 +116,30 @@ public class GameService {
                 gameDAO.updatePlayerNames(gameData.gameID(), whitePlayerName, blackPlayerName);
             }
             return leavingColor;
-        }
+        });
     }
 
     public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID)
             throws UnauthorizedException, InvalidGameException {
-        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
-        if (authData == null) {
-            throw new UnauthorizedException();
-        }
-        synchronized (lockFor(gameID)) {
-            GameData gameData = getGame(gameID);
-            if (gameData == null) {
-                throw new InvalidGameException(gameID);
-            }
-
-            Optional<ChessGame.TeamColor> resigningColor = getUserTeamColorFromGame(authData.username(), gameData);
-            if (resigningColor.isPresent()) {
-                gameData.game().setColorResigned(resigningColor.get());
-                gameDAO.updateGame(gameID, gameData.game());
-            }
-            return resigningColor;
-        }
+        return validateUserAndGameTakeAction(authorizationRequest, gameID,
+                (username, gameData) -> {
+                    Optional<ChessGame.TeamColor> resigningColor = getUserColorFromGame(username, gameData);
+                    if (resigningColor.isPresent()) {
+                        gameData.game().setColorResigned(resigningColor.get());
+                        gameDAO.updateGame(gameID, gameData.game());
+                    }
+                    return resigningColor;
+                });
     }
 
     public Optional<ChessGame.TeamColor> getPlayerColor(AuthorizationRequest authorizationRequest, Integer gameID)
+            throws UnauthorizedException, InvalidGameException {
+        return validateUserAndGameTakeAction(authorizationRequest, gameID, GameService::getUserColorFromGame);
+    }
+
+    private Optional<ChessGame.TeamColor> validateUserAndGameTakeAction(
+            AuthorizationRequest authorizationRequest, Integer gameID,
+            BiFunction<String, GameData, Optional<ChessGame.TeamColor>> operation)
             throws UnauthorizedException, InvalidGameException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
@@ -147,12 +151,12 @@ public class GameService {
                 throw new InvalidGameException(gameID);
             }
 
-            return getUserTeamColorFromGame(authData.username(), gameData);
+            return operation.apply(authData.username(), gameData);
         }
     }
 
     @NotNull
-    private static Optional<ChessGame.TeamColor> getUserTeamColorFromGame(String username, GameData gameData) {
+    private static Optional<ChessGame.TeamColor> getUserColorFromGame(String username, GameData gameData) {
         ChessGame.TeamColor playerColor = null;
         if (username.equals(gameData.whiteUsername())) {
             playerColor = ChessGame.TeamColor.WHITE;
@@ -161,5 +165,49 @@ public class GameService {
             playerColor = ChessGame.TeamColor.BLACK;
         }
         return playerColor != null ? Optional.of(playerColor) : Optional.empty();
+    }
+
+    public GameState makeMove(AuthorizationRequest authorizationRequest, Integer gameID, ChessMove move)
+            throws UnauthorizedException, InvalidGameException, GameStateException {
+        try {
+            Optional<ChessGame.TeamColor> color = validateUserAndGameTakeAction(authorizationRequest, gameID,
+                    (username, gameData) -> {
+                        Optional<ChessGame.TeamColor> playerColor = getUserColorFromGame(username, gameData);
+                        if (playerColor.isEmpty()) {
+                            throw new IllegalStateException("User isn't a player in this game.");
+                        }
+                        if (!playerColor.get().equals(gameData.game().getTeamTurn())) {
+                            throw new IllegalStateException("It isn't this user's turn.");
+                        }
+                        try {
+                            gameData.game().makeMove(move);
+                        } catch (InvalidMoveException e) {
+                            throw new IllegalStateException(e.getMessage());
+                        }
+                        gameDAO.updateGame(gameID, gameData.game());
+
+                        return playerColor;
+                    });
+            // color has to be non-empty or we would have thrown an exception
+            ChessGame.TeamColor playerColor = color.orElse(ChessGame.TeamColor.WHITE);
+            ChessGame.TeamColor opponentColor = playerColor == ChessGame.TeamColor.WHITE ?
+                    ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
+            ChessGame game = getGame(gameID).game();
+            GameState gameState = GameState.IN_PROGRESS;
+            if (game.isInCheckmate(opponentColor)) {
+                gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                        GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
+            } else if (game.isInCheck(opponentColor)) {
+                gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                        GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
+            } else if (game.isInStalemate(opponentColor)) {
+                gameState = GameState.STALEMATE;
+            } else if (game.getColorResigned() != null) {
+                gameState = GameState.RESIGNED;
+            }
+            return gameState;
+        } catch (IllegalStateException ex) {
+            throw new GameStateException(ex.getMessage());
+        }
     }
 }

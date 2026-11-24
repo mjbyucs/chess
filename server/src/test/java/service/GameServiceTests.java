@@ -1,6 +1,8 @@
 package service;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import dataaccess.*;
 import dataaccess.memory.MemoryAuthDataStore;
 import dataaccess.memory.MemoryGameDataStore;
@@ -12,14 +14,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class GameServiceTests {
     private static final String DEFAULT_USER = "The User";
     private AuthorizationRequest authorizationRequest;
+    private AuthorizationRequest authorizationRequest2;
     private GameService gameService;
 
     @BeforeEach
@@ -29,7 +30,19 @@ public class GameServiceTests {
         GameDAO gameDAO = new MemoryGameDataStore(userDataStore);
         AuthService authService = new AuthService(new MemoryAuthDataStore());
         authorizationRequest = new AuthorizationRequest(authService.createAuth(DEFAULT_USER).authToken());
+        userDataStore.addUserData(new UserData("alt", "", ""));
+        authorizationRequest2 = new AuthorizationRequest(authService.createAuth("alt").authToken());
         gameService = new GameService(gameDAO, authService);
+    }
+
+    private int createValidGameWithPlayer(String playerColor) {
+        try {
+            int gameID = gameService.createGame(authorizationRequest, "a game");
+            gameService.joinGame(authorizationRequest, gameID, playerColor);
+            return gameID;
+        } catch (UnauthorizedException | AlreadyTakenException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test
@@ -72,24 +85,18 @@ public class GameServiceTests {
     }
 
     @Test
-    void joinGameSuccessfulWhite() throws UnauthorizedException, AlreadyTakenException {
+    void joinGameSuccessfulWhite() {
         joinGameTestHelper("white");
     }
 
     @Test
-    void joinGameSuccessfulBlack() throws UnauthorizedException, AlreadyTakenException {
+    void joinGameSuccessfulBlack() {
         joinGameTestHelper("black");
     }
 
-    private void joinGameTestHelper(String playerColor) throws UnauthorizedException, AlreadyTakenException {
-        String gameName = "my game";
-        int gameID = gameService.createGame(authorizationRequest, gameName);
+    private void joinGameTestHelper(String playerColor) {
+        int gameID = createValidGameWithPlayer(playerColor);
         GameData gameData = gameService.getGame(gameID);
-        Assertions.assertNull(gameData.whiteUsername());
-        Assertions.assertNull(gameData.blackUsername());
-
-        gameService.joinGame(authorizationRequest, gameID, playerColor);
-        gameData = gameService.getGame(gameID);
         if ("white".equals(playerColor)) {
             Assertions.assertEquals(DEFAULT_USER, gameData.whiteUsername());
             Assertions.assertNull(gameData.blackUsername());
@@ -130,11 +137,9 @@ public class GameServiceTests {
 
 
     @Test
-    void joinGameNotAvailable() throws UnauthorizedException, AlreadyTakenException {
-        String gameName = "my game";
+    void joinGameNotAvailable() {
         String playerColor = "black";
-        int gameID = gameService.createGame(authorizationRequest, gameName);
-        gameService.joinGame(authorizationRequest, gameID, playerColor);
+        int gameID = createValidGameWithPlayer(playerColor);
         Assertions.assertThrows(
                 AlreadyTakenException.class,
                 () -> gameService.joinGame(authorizationRequest, gameID, playerColor)
@@ -167,8 +172,7 @@ public class GameServiceTests {
 
     @Test
     void leaveGameWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "white");
+        int gameID = createValidGameWithPlayer("white");
         gameService.joinGame(authorizationRequest, gameID, "black");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertEquals(DEFAULT_USER, gameData.whiteUsername());
@@ -183,9 +187,8 @@ public class GameServiceTests {
     }
 
     @Test
-    void leaveGameBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "black");
+    void leaveGameBlack() throws UnauthorizedException, InvalidGameException {
+        int gameID = createValidGameWithPlayer("black");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertNull(gameData.whiteUsername());
         Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
@@ -223,9 +226,8 @@ public class GameServiceTests {
     }
 
     @Test
-    void resignGameWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "white");
+    void resignGameWhite() throws UnauthorizedException, InvalidGameException {
+        int gameID = createValidGameWithPlayer("white");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
 
@@ -238,9 +240,8 @@ public class GameServiceTests {
     }
 
     @Test
-    void resignGameBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "black");
+    void resignGameBlack() throws UnauthorizedException, InvalidGameException {
+        int gameID = createValidGameWithPlayer("black");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
 
@@ -277,18 +278,16 @@ public class GameServiceTests {
     }
 
     @Test
-    void getPlayerColorWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "white");
+    void getPlayerColorWhite() throws UnauthorizedException, InvalidGameException {
+        int gameID = createValidGameWithPlayer("white");
         Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isPresent());
         Assertions.assertEquals(ChessGame.TeamColor.WHITE, playerColor.get());
     }
 
     @Test
-    void getPlayerColorBlack() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
-        int gameID = gameService.createGame(authorizationRequest, "a game");
-        gameService.joinGame(authorizationRequest, gameID, "black");
+    void getPlayerColorBlack() throws UnauthorizedException, InvalidGameException {
+        int gameID = createValidGameWithPlayer("black");
         Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isPresent());
         Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor.get());
@@ -314,6 +313,104 @@ public class GameServiceTests {
         InvalidGameException ex = Assertions.assertThrows(
                 InvalidGameException.class,
                 () -> gameService.getPlayerColor(authorizationRequest, 99)
+        );
+        Assertions.assertEquals(99, ex.getGameID());
+    }
+
+    @Test
+    void makeMoveValid() throws UnauthorizedException, InvalidGameException, GameStateException {
+        int gameID = createValidGameWithPlayer("white");
+        ChessPosition startPos = new ChessPosition(2, 4);
+        ChessPosition endPos = new ChessPosition(4, 4);
+        GameService.GameState gameState = gameService.makeMove(authorizationRequest, gameID,
+                                                                new ChessMove(startPos, endPos));
+        Assertions.assertEquals(GameService.GameState.IN_PROGRESS, gameState);
+        GameData gameData = gameService.getGame(gameID);
+        Assertions.assertNull(gameData.game().getBoard().getPiece(startPos));
+        Assertions.assertNotNull(gameData.game().getBoard().getPiece(endPos));
+    }
+
+    Map<ChessMove, GameService.GameState> getWhiteWinningMoveMap() {
+        Map<ChessMove, GameService.GameState> moveMap = new LinkedHashMap<>();
+        moveMap.put(new ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(7, 6), new ChessPosition(6, 6)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(2, 2), new ChessPosition(4, 2)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(7, 8), new ChessPosition(6, 8)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(1, 4), new ChessPosition(5, 8)), GameService.GameState.BLACK_IN_CHECK);
+        moveMap.put(new ChessMove(new ChessPosition(7, 7), new ChessPosition(6, 7)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(5, 8), new ChessPosition(6, 7)), GameService.GameState.BLACK_IN_CHECKMATE);
+        return moveMap;
+    }
+
+    Map<ChessMove, GameService.GameState> getBlackWinningMoveMap() {
+        Map<ChessMove, GameService.GameState> moveMap = new LinkedHashMap<>();
+        moveMap.put(new ChessMove(new ChessPosition(2, 3), new ChessPosition(4, 3)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(7, 4), new ChessPosition(6, 4)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(2, 8), new ChessPosition(3, 8)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(7, 5), new ChessPosition(5, 5)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(2, 6), new ChessPosition(3, 6)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(8, 4), new ChessPosition(4, 8)), GameService.GameState.WHITE_IN_CHECK);
+        moveMap.put(new ChessMove(new ChessPosition(2, 7), new ChessPosition(3, 7)), GameService.GameState.IN_PROGRESS);
+        moveMap.put(new ChessMove(new ChessPosition(4, 8), new ChessPosition(3, 7)), GameService.GameState.WHITE_IN_CHECKMATE);
+        return moveMap;
+    }
+
+    @Test
+    void playWhiteWinningGame() {
+        playGame(getWhiteWinningMoveMap());
+    }
+
+    @Test
+    void playBlackWinningGame() {
+        playGame(getBlackWinningMoveMap());
+    }
+
+    void playGame(Map<ChessMove, GameService.GameState> moveMap) {
+        try {
+            int gameID = createValidGameWithPlayer("white");
+            gameService.joinGame(authorizationRequest2, gameID, "black");
+            AuthorizationRequest curAuthRequest = authorizationRequest;
+            for (Map.Entry<ChessMove, GameService.GameState> entry : moveMap.entrySet()) {
+                GameService.GameState state = gameService.makeMove(curAuthRequest, gameID, entry.getKey());
+                Assertions.assertEquals(entry.getValue(), state);
+                curAuthRequest = curAuthRequest == authorizationRequest ? authorizationRequest2 : authorizationRequest;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Unexpected exception: " + e.getMessage());
+        }
+    }
+
+    @Test
+    void makeMovePlayerNotPlaying() throws UnauthorizedException, AlreadyTakenException {
+        int gameID = gameService.createGame(authorizationRequest, "a game");
+        Assertions.assertThrows(
+                GameStateException.class,
+                () -> gameService.makeMove(authorizationRequest, gameID, null)
+        );
+    }
+
+    @Test
+    void makeMoveNotPlayerTurn() {
+        int gameID = createValidGameWithPlayer("black");
+        Assertions.assertThrows(
+                GameStateException.class,
+                () -> gameService.makeMove(authorizationRequest, gameID, null)
+        );
+    }
+
+    @Test
+    void makeMoveUnauthorized() {
+        Assertions.assertThrows(
+                UnauthorizedException.class,
+                () -> gameService.makeMove(new AuthorizationRequest("foo"), 0, null)
+        );
+    }
+
+    @Test
+    void makeMoveGameInvalid() {
+        InvalidGameException ex = Assertions.assertThrows(
+                InvalidGameException.class,
+                () -> gameService.makeMove(authorizationRequest, 99, null)
         );
         Assertions.assertEquals(99, ex.getGameID());
     }
