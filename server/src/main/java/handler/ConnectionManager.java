@@ -51,7 +51,7 @@ public class ConnectionManager {
     public void broadcastNotification(WsContext rootCtx, Integer gameID, String message) {
         NotificationMessage notificationMessage = new NotificationMessage(message);
         for (WsContext ctx : gameIDToCtxMap.get(gameID)) {
-            if (ctx != rootCtx) {
+            if (rootCtx == null || !ctx.sessionId().equals(rootCtx.sessionId())) {
                 ctx.send(notificationMessage);
             }
         }
