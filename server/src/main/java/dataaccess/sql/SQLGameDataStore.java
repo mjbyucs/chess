@@ -9,10 +9,7 @@ import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -153,14 +150,10 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
 
     @Override
     public void updatePlayerNames(int gameID, String whitePlayerName, String blackPlayerName) {
-        if (whitePlayerName != null) {
-            int whitePlayerId = getPlayerIdFromName(whitePlayerName);
-            updatePlayerID(gameID, "whiteUserId", whitePlayerId);
-        }
-        if (blackPlayerName != null) {
-            int blackPlayerId = getPlayerIdFromName(blackPlayerName);
-            updatePlayerID(gameID, "blackUserId", blackPlayerId);
-        }
+        Integer whitePlayerId = whitePlayerName == null ? null : getPlayerIdFromName(whitePlayerName);
+        updatePlayerID(gameID, "whiteUserId", whitePlayerId);
+        Integer blackPlayerId = blackPlayerName == null ? null : getPlayerIdFromName(blackPlayerName);
+        updatePlayerID(gameID, "blackUserId", blackPlayerId);
     }
 
     private int getPlayerIdFromName(String playerName) {
@@ -171,11 +164,16 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
         return playerId;
     }
 
-    private void updatePlayerID(int gameID, String playerColumn, int playerID) {
+    private void updatePlayerID(int gameID, String playerColumn, Integer playerID) {
         String sql = String.format(UPDATE_PLAYER_DATA, playerColumn);
         try (var conn = connectionProvider.get();
              var preparedStatement = conn.prepareStatement(sql)) {
-            preparedStatement.setInt(1, playerID);
+            if (playerID == null) {
+                preparedStatement.setNull(1, Types.INTEGER);
+            }
+            else {
+                preparedStatement.setInt(1, playerID);
+            }
             preparedStatement.setInt(2, gameID);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {

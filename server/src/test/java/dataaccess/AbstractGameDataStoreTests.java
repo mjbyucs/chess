@@ -82,7 +82,22 @@ abstract public class AbstractGameDataStoreTests {
         Assertions.assertEquals(DEFAULT_USER_NAME + "Black", gameData.blackUsername());
     }
 
+
     @Test
+    void removePlayer() throws AlreadyTakenException {
+        userDAO.addUserData(new UserData(DEFAULT_USER_NAME + "White", "", ""));
+        int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
+        gameDAO.updatePlayerNames(gameId, DEFAULT_USER_NAME+"White", null);
+        GameData gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertEquals(DEFAULT_USER_NAME + "White", gameData.whiteUsername());
+        Assertions.assertNull(gameData.blackUsername());
+        gameDAO.updatePlayerNames(gameId, null, null);
+        gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertNull(gameData.whiteUsername());
+        Assertions.assertNull(gameData.blackUsername());
+    }
+
+        @Test
     void updatePlayerNamesWithMissingPlayer() throws AlreadyTakenException {
         int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
         Assertions.assertThrows(
