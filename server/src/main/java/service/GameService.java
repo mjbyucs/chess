@@ -100,7 +100,7 @@ public class GameService {
     }
 
     public Optional<ChessGame.TeamColor> leaveGame(AuthorizationRequest authorizationRequest, int gameID)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         return validateUserAndGameTakeAction(authorizationRequest, gameID,
                 (username, gameData) -> {
             Optional<ChessGame.TeamColor> leavingColor = getUserColorFromGame(username, gameData);
@@ -120,12 +120,16 @@ public class GameService {
     }
 
     public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         return validateUserAndGameTakeAction(authorizationRequest, gameID,
                 (username, gameData) -> {
                     Optional<ChessGame.TeamColor> resigningColor = getUserColorFromGame(username, gameData);
                     if (resigningColor.isPresent()) {
-                        gameData.game().setColorResigned(resigningColor.get());
+                        ChessGame game = gameData.game();
+                        if (game.isGameOver()) {
+                            throw new IllegalStateException("Game is over so player cannot resign.");
+                        }
+                        game.setColorResigned(resigningColor.get());
                         gameDAO.updateGame(gameID, gameData.game());
                     }
                     return resigningColor;
@@ -133,14 +137,14 @@ public class GameService {
     }
 
     public Optional<ChessGame.TeamColor> getPlayerColor(AuthorizationRequest authorizationRequest, Integer gameID)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         return validateUserAndGameTakeAction(authorizationRequest, gameID, GameService::getUserColorFromGame);
     }
 
     private Optional<ChessGame.TeamColor> validateUserAndGameTakeAction(
             AuthorizationRequest authorizationRequest, Integer gameID,
             BiFunction<String, GameData, Optional<ChessGame.TeamColor>> operation)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
             throw new UnauthorizedException();
@@ -151,7 +155,11 @@ public class GameService {
                 throw new InvalidGameException(gameID);
             }
 
-            return operation.apply(authData.username(), gameData);
+            try {
+                return operation.apply(authData.username(), gameData);
+            } catch (IllegalStateException ex) {
+                throw new GameStateException(ex.getMessage());
+            }
         }
     }
 

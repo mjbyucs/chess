@@ -171,7 +171,8 @@ public class GameServiceTests {
     }
 
     @Test
-    void leaveGameWhite() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+    void leaveGameWhite()
+            throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("white");
         gameService.joinGame(authorizationRequest, gameID, "black");
         GameData gameData = gameService.getGame(gameID);
@@ -187,7 +188,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void leaveGameBlack() throws UnauthorizedException, InvalidGameException {
+    void leaveGameBlack() throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("black");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertNull(gameData.whiteUsername());
@@ -202,7 +203,8 @@ public class GameServiceTests {
     }
 
     @Test
-    void leaveGameNotPlaying() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+    void leaveGameNotPlaying()
+            throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");
         Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isEmpty());
@@ -226,7 +228,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void resignGameWhite() throws UnauthorizedException, InvalidGameException {
+    void resignGameWhite() throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("white");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
@@ -240,7 +242,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void resignGameBlack() throws UnauthorizedException, InvalidGameException {
+    void resignGameBlack() throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("black");
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
@@ -254,10 +256,23 @@ public class GameServiceTests {
     }
 
     @Test
-    void resignGameNotPlaying() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+    void resignGameNotPlaying()
+            throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");
         Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
         Assertions.assertTrue(resigningColor.isEmpty());
+    }
+
+    @Test
+    void resignGameOver()
+            throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
+        int gameID = createValidGameWithPlayer("black");
+        Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertFalse(resigningColor.isEmpty());
+        Assertions.assertThrows(
+                GameStateException.class,
+                () -> gameService.resignGame(authorizationRequest, gameID)
+        );
     }
 
     @Test
@@ -278,7 +293,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void getPlayerColorWhite() throws UnauthorizedException, InvalidGameException {
+    void getPlayerColorWhite() throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("white");
         Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isPresent());
@@ -286,7 +301,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void getPlayerColorBlack() throws UnauthorizedException, InvalidGameException {
+    void getPlayerColorBlack() throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("black");
         Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isPresent());
@@ -294,7 +309,7 @@ public class GameServiceTests {
     }
 
     @Test
-    void getPlayerColorNone() throws UnauthorizedException, AlreadyTakenException, InvalidGameException {
+    void getPlayerColorNone() throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");
         Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authorizationRequest, gameID);
         Assertions.assertTrue(playerColor.isEmpty());
@@ -365,7 +380,7 @@ public class GameServiceTests {
         playGame(getBlackWinningMoveMap());
     }
 
-    void playGame(Map<ChessMove, GameService.GameState> moveMap) {
+    private void playGame(Map<ChessMove, GameService.GameState> moveMap) {
         try {
             int gameID = createValidGameWithPlayer("white");
             gameService.joinGame(authorizationRequest2, gameID, "black");
