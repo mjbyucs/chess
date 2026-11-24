@@ -1,7 +1,9 @@
 package passoff.chess.game;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import chess.ChessPosition;
+import chess.InvalidMoveException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -253,11 +255,23 @@ public class GameStatusTests {
 
     @Test
     @DisplayName("No Valid Moves when Game is Over")
-    public void noMovesAfterGameOver() {
+    public void noValidMovesAfterGameOver() {
         var game = new ChessGame();
         var pos = new ChessPosition(2, 1);
         Assertions.assertNotNull(game.validMoves(pos));
         game.setColorResigned(ChessGame.TeamColor.WHITE);
         Assertions.assertNull(game.validMoves(pos));
+    }
+
+    @Test
+    @DisplayName("No Valid Moves when Game is Over")
+    public void noMovesAfterGameOver() {
+        var game = new ChessGame();
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        var move = new ChessMove(new ChessPosition(2, 1), new ChessPosition(3, 1));
+        Assertions.assertThrows(
+                InvalidMoveException.class,
+                () -> game.makeMove(move)
+        );
     }
 }

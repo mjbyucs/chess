@@ -154,6 +154,9 @@ public class ChessGame {
      */
     public void makeMove(ChessMove move) throws InvalidMoveException {
         Objects.requireNonNull(move, "move");
+        if (isGameOver()) {
+            throw new InvalidMoveException("Game is over. No moves allowed.");
+        }
         makeMoveOnBoard(gameBoard, gameMoveState, move, getTeamTurn());
         setTeamTurn(opponentColor(getTeamTurn()));
     }
