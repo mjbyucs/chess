@@ -10,6 +10,7 @@ import handler.DataStoreHandler;
 import handler.WebSocketHandler;
 import io.javalin.*;
 import io.javalin.http.HttpStatus;
+import io.javalin.json.JavalinGson;
 
 import java.util.Map;
 
@@ -27,8 +28,10 @@ public class Server {
         WebSocketHandler webSocketHandler = dependencyComposer.getWebSocketHandler();
 
         // Register your endpoints and exception handlers here.
-        javalin = Javalin.create(config ->
-                        config.staticFiles.add("web"))
+        javalin = Javalin.create(config -> {
+                        config.staticFiles.add("web");
+                        config.jsonMapper(new JavalinGson());
+                    })
                 .post("/user", userHandler::handleRegistration)
                 .post("/session", userHandler::handleLogin)
                 .delete("/session", userHandler::handleLogout)
