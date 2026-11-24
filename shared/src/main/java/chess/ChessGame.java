@@ -66,7 +66,8 @@ public class ChessGame {
      */
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
         Objects.requireNonNull(gameBoard, "game board");
-        return gameBoard.isEmpty(startPosition) ? null : validMovesOnBoard(gameBoard, gameMoveState, startPosition);
+        return gameBoard.isEmpty(startPosition) || isGameOver() ? null :
+                validMovesOnBoard(gameBoard, gameMoveState, startPosition);
     }
 
     /**

@@ -1,10 +1,14 @@
 package passoff.chess.game;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import passoff.chess.TestUtilities;
+
+import java.util.Collection;
 
 public class GameStatusTests {
     static final String INCORRECT_BLACK_CHECK = "Black is not in check but isInCheck returned true";
@@ -247,5 +251,15 @@ public class GameStatusTests {
         Assertions.assertTrue(game.isGameOver());
         Assertions.assertNotEquals(ChessGame.TeamColor.BLACK, game.getColorResigned());
         Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getColorResigned());
+    }
+
+    @Test
+    @DisplayName("No Valid Moves when Game is Over")
+    public void noMovesAfterGameOver() {
+        var game = new ChessGame();
+        var pos = new ChessPosition(2, 1);
+        Assertions.assertNotNull(game.validMoves(pos));
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        Assertions.assertNull(game.validMoves(pos));
     }
 }
