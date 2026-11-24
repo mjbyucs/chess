@@ -66,6 +66,8 @@ public class WebSocketHandler {
             connectionManager.sendError(ctx, "The user isn't authenticated.");
         } catch (InvalidGameException e) {
             connectionManager.sendError(ctx, "The game ID is invalid.");
+        } catch (GameStateException e) {
+            connectionManager.sendError(ctx, e.getErrorMessage());
         }
     }
 
@@ -74,7 +76,7 @@ public class WebSocketHandler {
     }
 
     private void connect(WsMessageContext ctx, JsonObject jsonObject)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         ConnectCommand connectCmd = gson.fromJson(jsonObject, ConnectCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(connectCmd);
         String username = userService.getAuthorizedUsername(authRequest);
@@ -94,7 +96,7 @@ public class WebSocketHandler {
     }
 
     private void leave(WsMessageContext ctx, JsonObject jsonObject)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         LeaveCommand leaveCmd = gson.fromJson(jsonObject, LeaveCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(leaveCmd);
         String username = userService.getAuthorizedUsername(authRequest);
@@ -112,7 +114,7 @@ public class WebSocketHandler {
     }
 
     private void resign(WsMessageContext ctx, JsonObject jsonObject)
-            throws UnauthorizedException, InvalidGameException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         ResignCommand resignCmd = gson.fromJson(jsonObject, ResignCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(resignCmd);
         String username = userService.getAuthorizedUsername(authRequest);
@@ -140,7 +142,7 @@ public class WebSocketHandler {
                     username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
                             " to " + displayPosition(moveCmd.getMove().getEndPosition()));
             if (gamestate != GameService.GameState.IN_PROGRESS) {
-                connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
+                connectionManager.broadcastNotification(null, moveCmd.getGameID(),
                                                         getGameStateMessage(gamestate, username));
             }
         } catch (GameStateException ex) {
