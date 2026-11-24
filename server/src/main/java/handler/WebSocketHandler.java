@@ -1,0 +1,169 @@
+package handler;
+
+import chess.ChessGame;
+import chess.ChessPosition;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import service.GameStateException;
+import service.InvalidGameException;
+import dataaccess.UnauthorizedException;
+import io.javalin.websocket.*;
+import model.AuthorizationRequest;
+import service.GameService;
+import service.UserService;
+import websocket.commands.*;
+
+import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+
+public class WebSocketHandler {
+    private final ConnectionManager connectionManager;
+    private final UserService userService;
+    private final GameService gameService;
+    private final Gson gson;
+    private final Logger logger = Logger.getLogger(WebSocketHandler.class.getName());
+
+    public WebSocketHandler(ConnectionManager connectionManager, UserService userService, GameService gameService) {
+        this.connectionManager = connectionManager;
+        this.userService = userService;
+        this.gameService = gameService;
+        gson = new Gson();
+    }
+
+    public void registerConnection(WsConnectContext ctx) {
+        connectionManager.addConnection(ctx);
+    }
+
+    public void closeConnection(WsCloseContext ctx) {
+        connectionManager.removeConnection(ctx);
+    }
+
+    public void message(WsMessageContext ctx) {
+        dispatchCommand(ctx, ctx.message());
+    }
+
+    public void handleError(WsErrorContext ctx) {
+        // What else should we do with a web socket error?
+        logger.log(Level.SEVERE, "WebSocket error for connection " + ctx.sessionId(), ctx.error());
+        connectionManager.removeConnection(ctx);
+    }
+
+    private void dispatchCommand(WsMessageContext ctx, String message) {
+        JsonObject jsonObject = JsonParser.parseString(message).getAsJsonObject();
+        UserGameCommand base = gson.fromJson(jsonObject, UserGameCommand.class);
+
+        try {
+            switch (base.getCommandType()) {
+                case CONNECT -> connect(ctx, jsonObject);
+                case LEAVE -> leave(ctx, jsonObject);
+                case RESIGN -> resign(ctx, jsonObject);
+                case MAKE_MOVE -> move(ctx, jsonObject);
+            }
+        } catch (UnauthorizedException ex) {
+            connectionManager.sendError(ctx, "The user isn't authenticated.");
+        } catch (InvalidGameException e) {
+            connectionManager.sendError(ctx, "The game ID is invalid.");
+        }
+    }
+
+    private AuthorizationRequest getAuthRequest(UserGameCommand cmd) {
+        return new AuthorizationRequest(cmd.getAuthToken());
+    }
+
+    private void connect(WsMessageContext ctx, JsonObject jsonObject)
+            throws UnauthorizedException, InvalidGameException {
+        ConnectCommand connectCmd = gson.fromJson(jsonObject, ConnectCommand.class);
+        AuthorizationRequest authRequest = getAuthRequest(connectCmd);
+        String username = userService.getAuthorizedUsername(authRequest);
+        Optional<ChessGame.TeamColor> playerColor = gameService.getPlayerColor(authRequest, connectCmd.getGameID());
+        String notificationMessage;
+        if (playerColor.isEmpty()) {
+            notificationMessage = "Observer " + username + " is watching the game.";
+        }
+        else {
+            String color = playerColor.get().toString();
+            notificationMessage = username + " connected to the game as the " + color + "player.";
+        }
+        connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
+        connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage);
+        connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(),
+                                            gameService.getGame(connectCmd.getGameID()));
+    }
+
+    private void leave(WsMessageContext ctx, JsonObject jsonObject)
+            throws UnauthorizedException, InvalidGameException {
+        LeaveCommand leaveCmd = gson.fromJson(jsonObject, LeaveCommand.class);
+        AuthorizationRequest authRequest = getAuthRequest(leaveCmd);
+        String username = userService.getAuthorizedUsername(authRequest);
+        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authRequest, leaveCmd.getGameID());
+        String notificationMessage;
+        if (playerColor.isEmpty()) {
+            notificationMessage = "Observer " + username + " has stopped watching the game.";
+        }
+        else {
+            String color = playerColor.get().toString();
+            notificationMessage = username + " left the game as the " + color + " player.";
+        }
+        connectionManager.disassociateConnectionWithGame(ctx, leaveCmd.getGameID());
+        connectionManager.broadcastNotification(ctx, leaveCmd.getGameID(), notificationMessage);
+    }
+
+    private void resign(WsMessageContext ctx, JsonObject jsonObject)
+            throws UnauthorizedException, InvalidGameException {
+        ResignCommand resignCmd = gson.fromJson(jsonObject, ResignCommand.class);
+        AuthorizationRequest authRequest = getAuthRequest(resignCmd);
+        String username = userService.getAuthorizedUsername(authRequest);
+        Optional<ChessGame.TeamColor> playerColor = gameService.resignGame(authRequest, resignCmd.getGameID());
+        if (playerColor.isEmpty()) {
+            connectionManager.sendError(ctx, username + " is not playing the game and cannot resign.");
+        }
+        else {
+            String color = playerColor.get().toString();
+            String notificationMessage = username + " resigned the game as the " + color + " player.";
+            // send null as the root client so that the messages is delivered to everyone
+            connectionManager.broadcastNotification(null, resignCmd.getGameID(), notificationMessage);
+        }
+    }
+
+    private void move(WsMessageContext ctx, JsonObject jsonObject) throws UnauthorizedException, InvalidGameException {
+        MakeMoveCommand moveCmd = gson.fromJson(jsonObject, MakeMoveCommand.class);
+        AuthorizationRequest authRequest = getAuthRequest(moveCmd);
+        try {
+            GameService.GameState gamestate = gameService.makeMove(authRequest, moveCmd.getGameID(), moveCmd.getMove());
+            String username = userService.getAuthorizedUsername(authRequest);
+            connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(),
+                                                    gameService.getGame(moveCmd.getGameID()));
+            connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
+                    username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
+                            " to " + displayPosition(moveCmd.getMove().getEndPosition()));
+            if (gamestate != GameService.GameState.IN_PROGRESS) {
+                connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
+                                                        getGameStateMessage(gamestate, username));
+            }
+        } catch (GameStateException ex) {
+            connectionManager.sendError(ctx, ex.getErrorMessage());
+        }
+    }
+
+    private String getGameStateMessage(GameService.GameState gamestate, String username) {
+        StringBuilder builder = new StringBuilder();
+        builder.append(username);
+        switch (gamestate) {
+            case WHITE_IN_CHECK -> builder.append(" places WHITE in check.");
+            case BLACK_IN_CHECK -> builder.append(" places BLACK in check.");
+            case WHITE_IN_CHECKMATE -> builder.append(" places WHITE in checkmate!");
+            case BLACK_IN_CHECKMATE -> builder.append(" places BLACK in checkmate!");
+            case STALEMATE -> builder.append(" has stalemated the game.");
+            case RESIGNED -> builder.replace(0, builder.length(), "The game is over - resigned.");
+        }
+
+        return builder.toString();
+    }
+
+    private String displayPosition(ChessPosition position) {
+        return "[" + position.getRow() + "," + position.getColumn() + "]";
+    }
+}

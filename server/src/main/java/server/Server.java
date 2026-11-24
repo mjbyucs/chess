@@ -7,6 +7,7 @@ import dataaccess.UnauthorizedException;
 import handler.GameHandler;
 import handler.UserHandler;
 import handler.DataStoreHandler;
+import handler.WebSocketHandler;
 import io.javalin.*;
 import io.javalin.http.HttpStatus;
 
@@ -23,6 +24,7 @@ public class Server {
         UserHandler userHandler = dependencyComposer.getUserHandler();
         GameHandler gameHandler = dependencyComposer.getGameHandler();
         DataStoreHandler dataStoreHandler = dependencyComposer.getDataStoreHandler();
+        WebSocketHandler webSocketHandler = dependencyComposer.getWebSocketHandler();
 
         // Register your endpoints and exception handlers here.
         javalin = Javalin.create(config ->
@@ -34,6 +36,25 @@ public class Server {
                 .post("/game", gameHandler::handleCreateGame)
                 .put("/game", gameHandler::handleJoinGame)
                 .delete("/db", dataStoreHandler::handleDeleteDatabase)
+                .ws("/ws", ws -> {
+                    ws.onConnect(ctx-> {
+                        ctx.enableAutomaticPings();
+                        System.out.println("WS Connection established for " + ctx.sessionId());
+                        webSocketHandler.registerConnection(ctx);
+                    });
+                    ws.onClose(ctx-> {
+                        System.out.println("WS Connection closed for " + ctx.sessionId());
+                        webSocketHandler.closeConnection(ctx);
+                    });
+                    ws.onMessage(ctx-> {
+                        System.out.println("WS Connection closed for " + ctx.sessionId() + " : " + ctx.message());
+                        webSocketHandler.message(ctx);
+                    });
+                    ws.onError(ctx-> {
+                        System.out.println("WS Connection error for " + ctx.sessionId() + " : " + ctx.error());
+                        webSocketHandler.handleError(ctx);
+                    });
+                })
                 .exception(IllegalArgumentException.class,
                         (ignored, ctx) -> {ctx.status(HttpStatus.BAD_REQUEST.getCode());
                                                                          ctx.result(formatError("Error: bad request"));})
