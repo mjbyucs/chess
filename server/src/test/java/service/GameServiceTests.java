@@ -265,7 +265,7 @@ public class GameServiceTests {
 
     @Test
     void resignGameOver()
-            throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
+            throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("black");
         Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
         Assertions.assertFalse(resigningColor.isEmpty());
