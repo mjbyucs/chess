@@ -1,4 +1,4 @@
-package dataaccess;
+package service;
 
 public class InvalidGameException extends Exception {
     private final int gameID;
