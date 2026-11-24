@@ -21,7 +21,8 @@ public class ConnectionManager {
     }
 
     public void removeConnection(WsContext ctx) {
-        for (Integer gameID : ctxToGameIdMap.get(ctx)) {
+        List<Integer> gameIDs = new ArrayList<>(ctxToGameIdMap.getOrDefault(ctx, List.of()));
+        for (Integer gameID : gameIDs) {
             disassociateConnectionWithGame(ctx, gameID);
         }
         ctxToGameIdMap.remove(ctx);
