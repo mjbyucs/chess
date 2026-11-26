@@ -58,7 +58,7 @@ public class ConnectionManager {
     }
 
     public void sendLoadGameMessage(WsMessageContext rootCtx, Integer gameID, GameData gameData) {
-        GameUpdateMessage updateMessage = new GameUpdateMessage(gameData.game());
+        GameUpdateMessage updateMessage = new GameUpdateMessage(gameData);
         if (rootCtx != null) {
             rootCtx.send(updateMessage);
         }
