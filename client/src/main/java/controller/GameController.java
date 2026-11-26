@@ -1,5 +1,6 @@
 package controller;
 
+import chess.ChessPosition;
 import client.ResponseException;
 import client.SessionService;
 import model.GameList;
@@ -127,14 +128,12 @@ public class GameController {
             case CMD_LIST -> executeListGameCmd(command);
             case CMD_OBSERVE -> executeObserveGameCmd(command);
             case CMD_JOIN -> executeJoinGameCmd(command);
+            case CMD_MOVE -> executeMoveCmd(command);
+            case CMD_REDRAW -> executeRedrawCmd(command);
+            case CMD_SHOW -> executeShowMovesCmd(command);
+            case CMD_RESIGN -> executeResignCmd(command);
+            case CMD_LEAVE -> executeLeaveCmd(command);
         }
-        /**
-         *     private static final String CMD_MOVE = "move";
-         *     private static final String CMD_REDRAW = "redraw";
-         *     private static final String CMD_SHOW = "show";
-         *     private static final String CMD_RESIGN = "resign";
-         *     private static final String CMD_LEAVE = "leave";
-         */
         return true;
     }
 
@@ -254,6 +253,71 @@ public class GameController {
                 displayCommandError("Join game failed.", ex);
             }
         }
+    }
+
+    private void executeMoveCmd(String[] command) {
+        if (command.length != 1) {
+            clientView.displayErrorMessage("Invalid parameters for 'move'. " +
+                                            "Supply two board position arguments (e.g., c1 e3).");
+        }
+
+    }
+
+    private void executeRedrawCmd(String[] command) {
+        if (command.length != 1) {
+            clientView.displayErrorMessage("'redraw' does not take additional parameters." +
+                                            " Did you intend to redraw the board?");
+        }
+        clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
+                                        sessionService.getLocalGameNumber());
+    }
+
+    private void executeShowMovesCmd(String[] command) {
+        if (command.length != 2) {
+            clientView.displayErrorMessage("Invalid parameters for 'show'. Supply a board position (e.g., a4)");
+        }
+        try {
+            ChessPosition targetPos = parsePosition(command[1]);
+            if (sessionService.getGameData().game().getBoard().getPiece(targetPos) == null) {
+                throw new IllegalArgumentException("No piece at position " + command[1]);
+            }
+            clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
+                                         sessionService.getLocalGameNumber(), targetPos);
+        } catch (IllegalArgumentException ex) {
+            clientView.displayErrorMessage(ex.getMessage());
+        }
+    }
+
+    private void executeResignCmd(String[] command) {
+        if (command.length != 1) {
+            clientView.displayErrorMessage("'resign' does not take additional parameters." +
+                                            " Did you intend to resign from the game?");
+        }
+
+    }
+
+    private void executeLeaveCmd(String[] command) {
+        if (command.length != 1) {
+            clientView.displayErrorMessage("'leave' does not take additional parameters." +
+                                            " Did you intend to leave the game?");
+        }
+
+    }
+
+    private ChessPosition parsePosition(String posString) {
+        if (posString.length() != 2) {
+            throw new IllegalArgumentException("Position must be a letter (a-h) followed by a number (1-8)");
+        }
+        int col = Character.toLowerCase(posString.charAt(0)) - 'a' + 1;
+        int row = posString.charAt(1) - '0';
+
+        if (col < 1 || col > 8) {
+            throw new IllegalArgumentException("Board file value must be 'a-h'.");
+        }
+        if (row < 1 || row > 8) {
+            throw new IllegalArgumentException("Board rank value must be 'a-8'.");
+        }
+        return new ChessPosition(row, col);
     }
 
     private void displayCommandError(String message, ResponseException ex) {
