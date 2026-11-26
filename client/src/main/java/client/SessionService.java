@@ -2,6 +2,8 @@ package client;
 
 import chess.ChessGame;
 import model.*;
+import websocket.messages.GameUpdateMessage;
+import websocket.messages.NotificationMessage;
 
 public class SessionService {
     private final SessionState sessionState;
@@ -14,10 +16,6 @@ public class SessionService {
 
     public SessionState.UserStatus getUserStatus() {
         return sessionState.getUserStatus();
-    }
-
-    public boolean isUserLoggedIn() {
-        return sessionState.isUserLoggedIn();
     }
 
     public GameData getGameData() {
@@ -101,7 +99,7 @@ public class SessionService {
         // This method will be set up to watch for updates to the chess board for the given game
         // for now we fake it by creating an empty board and registering it with the session state
         if (gameListEntry != null) {
-            sessionState.registerGameIdAndPerspective(gameListEntry.gameID(), perspective);
+            sessionState.setPerspective(perspective);
             sessionState.setGameData(new GameData(gameListEntry.gameID(),
                                                     gameListEntry.whiteUsername(),
                                                     gameListEntry.blackUsername(),
@@ -111,5 +109,14 @@ public class SessionService {
         else {
             throw new ResponseException(400, "Invalid game ID.");
         }
+    }
+
+    private void watchGame(GameUpdateMessage gameUpdate) {
+        GameData gameData = gameUpdate.getGameData();
+        String thisUser = sessionState.getAuthData().username();
+        ChessGame.TeamColor perspective = thisUser.equals(gameData.blackUsername()) ?
+                                         ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
+        sessionState.setPerspective(perspective);
+        sessionState.setGameData(gameData);
     }
 }

@@ -12,10 +12,9 @@ public class SessionState {
 
     private UserStatus userStatus;
     private AuthData authData;
-    private int serverGameId = -1;
-    ChessGame.TeamColor perspective;
-    GameList gameList = new GameList();
-    GameData gameData;
+    private ChessGame.TeamColor perspective;
+    private GameList gameList = new GameList();
+    private GameData gameData;
 
     public SessionState() {
         signOut();      // initial state
@@ -44,7 +43,6 @@ public class SessionState {
 
     public void signOut() {
         this.authData = null;
-        this.serverGameId = -1;
         this.perspective = null;
         this.gameData = null;
         setUserStatus(UserStatus.SIGNED_OUT);
@@ -58,6 +56,10 @@ public class SessionState {
         this.gameData = gameData;
     }
 
+    public void setPerspective(ChessGame.TeamColor perspective) {
+        this.perspective = perspective;
+    }
+
     public boolean alreadyInGame(GameListEntry gameEntry, ChessGame.TeamColor requestedColor) {
         if (authData != null && gameEntry != null) {
             return requestedColor == ChessGame.TeamColor.WHITE ?
@@ -67,13 +69,8 @@ public class SessionState {
         return false;
     }
 
-    public void registerGameIdAndPerspective(int serverGameId, ChessGame.TeamColor perspective) {
-        this.serverGameId = serverGameId;
-        this.perspective = perspective;
-    }
-
     public int getLocalGameNumber() {
-        return mapServerGameIdToLocalId(serverGameId);
+        return mapServerGameIdToLocalId(gameData.gameID());
     }
 
     public ChessGame.TeamColor getPerspective() {
