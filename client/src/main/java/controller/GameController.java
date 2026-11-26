@@ -10,33 +10,49 @@ import java.util.*;
 
 
 public class GameController {
+    private static final String CMD_HELP = "help";
+    private static final String CMD_QUIT = "quit";
+    private static final String CMD_REGISTER = "register";
+    private static final String CMD_LOGIN = "login";
+    private static final String CMD_LOGOUT = "logout";
+    private static final String CMD_CREATE = "create";
+    private static final String CMD_LIST = "list";
+    private static final String CMD_JOIN = "join";
+    private static final String CMD_OBSERVE = "observe";
+    private static final String CMD_MOVE = "move";
+    private static final String CMD_REDRAW = "redraw";
+    private static final String CMD_SHOW = "show";
+    private static final String CMD_RESIGN = "resign";
+    private static final String CMD_LEAVE = "leave";
+    private static final String CLARIFICATION = "clarification";
+
     private static final Map<String, MenuItem> ALL_MENU_ITEMS = Map.ofEntries(
-            Map.entry("help", new MenuItem("help", "with possible commands")),
-            Map.entry("quit", new MenuItem("quit", "playing chess")),
-            Map.entry("register", new MenuItem("register <USERNAME> <PASSWORD> <EMAIL>",
+            Map.entry(CMD_HELP, new MenuItem(CMD_HELP, "with possible commands")),
+            Map.entry(CMD_QUIT, new MenuItem(CMD_QUIT, "playing chess")),
+            Map.entry(CMD_REGISTER, new MenuItem(CMD_REGISTER + " <USERNAME> <PASSWORD> <EMAIL>",
                                         "to create an account")),
-            Map.entry("login", new MenuItem("login <USERNAME> <PASSWORD>", "to play chess")),
-            Map.entry("logout", new MenuItem("logout", "when you are done")),
-            Map.entry("create", new MenuItem("create <NAME>", "a game")),
-            Map.entry("list", new MenuItem("list", "games")),
-            Map.entry("join", new MenuItem("join <ID> [WHITE|BLACK]", "a game")),
-            Map.entry("observe", new MenuItem("observe <ID>", "a game")),
-            Map.entry("move", new MenuItem("move <FROM> <TO>", "make a move in the game")),
-            Map.entry("redraw", new MenuItem("redraw", "redraw the chess board")),
-            Map.entry("show", new MenuItem("show <POSITION>",
+            Map.entry(CMD_LOGIN, new MenuItem(CMD_LOGIN + " <USERNAME> <PASSWORD>", "to play chess")),
+            Map.entry(CMD_LOGOUT, new MenuItem(CMD_LOGOUT, "when you are done")),
+            Map.entry(CMD_CREATE, new MenuItem(CMD_CREATE + " <NAME>", "a game")),
+            Map.entry(CMD_LIST, new MenuItem(CMD_LIST, "games")),
+            Map.entry(CMD_JOIN, new MenuItem(CMD_JOIN + " <ID> [WHITE|BLACK]", "a game")),
+            Map.entry(CMD_OBSERVE, new MenuItem(CMD_OBSERVE + " <ID>", "a game")),
+            Map.entry(CMD_MOVE, new MenuItem(CMD_MOVE + " <FROM> <TO>", "make a move in the game")),
+            Map.entry(CMD_REDRAW, new MenuItem(CMD_REDRAW, "redraw the chess board")),
+            Map.entry(CMD_SHOW, new MenuItem(CMD_SHOW + " <POSITION>",
                                     "highlight all legal moves for a piece at a given position")),
-            Map.entry("resign", new MenuItem("resign", "resign and forfeit the game")),
-            Map.entry("leave", new MenuItem("leave", "stop playing and leave the game")),
-            Map.entry("clarification", new MenuItem("\nPOSITION (incl. FROM/TO) is entered as <file><rank>",
+            Map.entry(CMD_RESIGN, new MenuItem(CMD_RESIGN, "resign and forfeit the game")),
+            Map.entry(CMD_LEAVE, new MenuItem(CMD_LEAVE, "stop playing and leave the game")),
+            Map.entry(CLARIFICATION, new MenuItem("\nPOSITION (incl. FROM/TO) is entered as <file><rank>",
                                          "e.g., 'c2"))
     );
 
-    private static final List<String> SIGNED_OUT_COMMANDS = List.of("register", "login", "help", "quit");
-    private static final List<String> SIGNED_IN_COMMANDS = List.of("logout", "create", "list", "observe",
-                                                                    "join", "help", "quit");
-    private static final List<String> PLAYING_GAME_COMMANDS = List.of("move", "resign", "show", "redraw",
-                                                                    "leave", "help", "quit");
-    private static final List<String> OBSERVING_GAME_COMMANDS = List.of("redraw", "leave", "help", "quit");
+    private static final List<String> SIGNED_OUT_COMMANDS = List.of(CMD_REGISTER, CMD_LOGIN, CMD_HELP, CMD_QUIT);
+    private static final List<String> SIGNED_IN_COMMANDS = List.of(CMD_LOGOUT, CMD_CREATE, CMD_LIST, CMD_OBSERVE,
+                                                                    CMD_JOIN, CMD_HELP, CMD_QUIT);
+    private static final List<String> PLAYING_GAME_COMMANDS = List.of(CMD_MOVE, CMD_RESIGN, CMD_SHOW, CMD_REDRAW,
+                                                                    CMD_LEAVE, CMD_HELP, CMD_QUIT);
+    private static final List<String> OBSERVING_GAME_COMMANDS = List.of(CMD_REDRAW, CMD_LEAVE, CMD_HELP, CMD_QUIT);
 
     private final ClientView clientView;
     private final SessionService sessionService;
@@ -68,7 +84,7 @@ public class GameController {
                 menuItems.add(ALL_MENU_ITEMS.get(cmd));
             }
             if (includeClarification) {
-                menuItems.add(ALL_MENU_ITEMS.get("clarification"));
+                menuItems.add(ALL_MENU_ITEMS.get(CLARIFICATION));
             }
         }
     }
@@ -82,7 +98,7 @@ public class GameController {
             String input = clientView.getUserRequest();
             if (input == null) {
                 // treat EOF as signal to quit
-                input = "quit";
+                input = CMD_QUIT;
             }
 
             String[] command = parseInput(input);
@@ -98,20 +114,27 @@ public class GameController {
 
     private boolean executeCommand(String[] command) {
         switch(command[0]) {
-            case "help" -> clientView.displayMenu(menuItems);
-            case "quit" -> {
-                executeLogoutCmd(new String[]{"logout"});
+            case CMD_HELP -> clientView.displayMenu(menuItems);
+            case CMD_QUIT -> {
+                executeLogoutCmd(new String[]{CMD_LOGOUT});
                 clientView.displayMessage("Thanks for playing!\n");
                 return false;
             }
-            case "register" -> executeRegisterCmd(command);
-            case "login" -> executeLoginCmd(command);
-            case "logout" -> executeLogoutCmd(command);
-            case "create" -> executeCreateGameCmd(command);
-            case "list" -> executeListGameCmd(command);
-            case "observe" -> executeObserveGameCmd(command);
-            case "join" -> executeJoinGameCmd(command);
+            case CMD_REGISTER -> executeRegisterCmd(command);
+            case CMD_LOGIN -> executeLoginCmd(command);
+            case CMD_LOGOUT -> executeLogoutCmd(command);
+            case CMD_CREATE -> executeCreateGameCmd(command);
+            case CMD_LIST -> executeListGameCmd(command);
+            case CMD_OBSERVE -> executeObserveGameCmd(command);
+            case CMD_JOIN -> executeJoinGameCmd(command);
         }
+        /**
+         *     private static final String CMD_MOVE = "move";
+         *     private static final String CMD_REDRAW = "redraw";
+         *     private static final String CMD_SHOW = "show";
+         *     private static final String CMD_RESIGN = "resign";
+         *     private static final String CMD_LEAVE = "leave";
+         */
         return true;
     }
 
