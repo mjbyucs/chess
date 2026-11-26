@@ -3,10 +3,11 @@ package controller;
 import client.ResponseException;
 import client.SessionService;
 import model.GameList;
-import model.SessionState;
+import model.UserStatus;
 import ui.ClientView;
 
 import java.util.*;
+
 
 public class GameController {
     private static final Map<String, MenuItem> ALL_MENU_ITEMS = Map.ofEntries(
@@ -39,8 +40,7 @@ public class GameController {
 
     private final ClientView clientView;
     private final SessionService sessionService;
-    private SessionState.UserStatus currentStatus;
-    private String promptStatus;
+    private UserStatus currentStatus;
     private List<MenuItem> menuItems;
     private List<String> validCommands;
 
@@ -52,30 +52,16 @@ public class GameController {
     }
 
     private void setMenuByUserStatus() {
-        SessionState.UserStatus curStatus = sessionService.getUserStatus();
+        UserStatus curStatus = sessionService.getUserStatus();
         if (curStatus != currentStatus) {
             currentStatus = curStatus;
-            boolean includeClarification = false;
-            switch (currentStatus) {
-                case PLAYING_GAME -> {
-                    promptStatus = "PLAYING";
-                    validCommands = PLAYING_GAME_COMMANDS;
-                    includeClarification = true;
-                }
-                case OBSERVING_GAME -> {
-                    promptStatus = "OBSERVING";
-                    validCommands = OBSERVING_GAME_COMMANDS;
-                }
-                case SIGNED_IN -> {
-                    promptStatus = "LOGGED IN";
-                    validCommands = SIGNED_IN_COMMANDS;
-                }
-                case SIGNED_OUT -> {
-                    promptStatus = "LOGGED OUT";
-                    validCommands = SIGNED_OUT_COMMANDS;
-                }
-                default -> throw new IllegalStateException("User status not set!");
-            }
+            boolean includeClarification = curStatus == UserStatus.PLAYING_GAME;
+            validCommands = switch(currentStatus) {
+                case PLAYING_GAME -> PLAYING_GAME_COMMANDS;
+                case OBSERVING_GAME -> OBSERVING_GAME_COMMANDS;
+                case SIGNED_IN -> SIGNED_IN_COMMANDS;
+                case SIGNED_OUT -> SIGNED_OUT_COMMANDS;
+            };
 
             menuItems = new ArrayList<>();
             for (String cmd : validCommands) {
@@ -92,7 +78,7 @@ public class GameController {
         clientView.displayWelcomeMessage();
         while (isSessionActive) {
             setMenuByUserStatus();
-            clientView.displayPrompt(promptStatus);
+            clientView.displayPrompt(sessionService.getUserStatus());
             String input = clientView.getUserRequest();
             if (input == null) {
                 // treat EOF as signal to quit
@@ -123,18 +109,8 @@ public class GameController {
             case "logout" -> executeLogoutCmd(command);
             case "create" -> executeCreateGameCmd(command);
             case "list" -> executeListGameCmd(command);
-            case "observe" -> {
-                if (executeObserveGameCmd(command)) {
-                    clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()), null);
-                }
-            }
-            case "join" -> {
-                if (executeJoinGameCmd(command)) {
-                    clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()), null);
-                }
-            }
+            case "observe" -> executeObserveGameCmd(command);
+            case "join" -> executeJoinGameCmd(command);
         }
         return true;
     }
@@ -218,7 +194,7 @@ public class GameController {
         }
     }
 
-    private boolean executeObserveGameCmd(String[] command) {
+    private void executeObserveGameCmd(String[] command) {
         if (command.length != 2) {
             clientView.displayErrorMessage("Invalid parameters for 'observe'. Supply game ID.");
         }
@@ -227,7 +203,6 @@ public class GameController {
                 int gameId = clientView.mapViewGameIdToInternalId(Integer.parseInt(command[1]));
                 sessionService.observeGame(gameId);
                 clientView.displayMessage("You are successfully watching game " + command[1] + ".");
-                return true;
             }
             catch (NumberFormatException nfex) {
                 clientView.displayErrorMessage("Game ID must be a valid integer.");
@@ -236,10 +211,9 @@ public class GameController {
                 displayCommandError("Observe game failed.", ex);
             }
         }
-        return false;
     }
 
-    private boolean executeJoinGameCmd(String[] command) {
+    private void executeJoinGameCmd(String[] command) {
         if (command.length != 3 || !Set.of("WHITE", "BLACK").contains(command[2].toUpperCase())) {
             clientView.displayErrorMessage("Invalid parameters for 'join'. Supply game ID and COLOR [WHITE|BLACK].");
         }
@@ -249,7 +223,6 @@ public class GameController {
                 String playerColor = command[2].toUpperCase();
                 sessionService.joinGame(gameId, playerColor);
                 clientView.displayMessage("Game successfully joined. You are the " + playerColor + " player");
-                return true;
             }
             catch (NumberFormatException nfex) {
                 clientView.displayErrorMessage("Game ID must be a valid integer.");
@@ -258,7 +231,6 @@ public class GameController {
                 displayCommandError("Join game failed.", ex);
             }
         }
-        return false;
     }
 
     private void displayCommandError(String message, ResponseException ex) {

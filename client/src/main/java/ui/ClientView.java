@@ -5,13 +5,14 @@ import chess.ChessPosition;
 import controller.MenuItem;
 import model.GameData;
 import model.GameList;
+import model.UserStatus;
 
 import java.util.List;
 
 public interface ClientView {
     void displayWelcomeMessage();
     String getUserRequest();
-    void displayPrompt(String status);
+    void displayPrompt(UserStatus status);
     void displayMenu(List<MenuItem> menuItems);
     void displayMessage(String message);
     void displayErrorMessage(String message);

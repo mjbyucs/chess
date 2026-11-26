@@ -1,9 +1,18 @@
 package client;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import jakarta.websocket.*;
 import model.*;
+import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.GameUpdateMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
+import java.io.IOException;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,15 +20,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
 
-public class ServerFacade {
+public class ServerFacade extends Endpoint {
     public static final String DEFAULT_SERVER_URL = "http://localhost";
     private static final String USER_ENDPOINT = "/user";
     private static final String GAME_ENDPOINT = "/game";
     private static final String SESSION_ENDPOINT = "/session";
     private static final String DATABASE_ENDPOINT = "/db";
+    private static final String WEBSOCKET_ENDPOINT = "/ws";
 
     private final HttpClient client;
+    private final WebSocketContainer container;
+    private final Gson gson;
     private final String serverUrl;
+    private ServerMessageListener messageListener;
 
     private record GameCreatedData(int gameID) {}
     private record GameListResponse(GameList games) {}
@@ -32,8 +45,14 @@ public class ServerFacade {
         this(url, port, HttpClient.newHttpClient());
     }
     public ServerFacade(String url, int port, HttpClient httpClient) {
-        serverUrl = String.format("%s:%d", url, port);
-        client = httpClient;
+        this.serverUrl = String.format("%s:%d", url, port);
+        this.client = httpClient;
+        this.container = ContainerProvider.getWebSocketContainer();
+        this.gson = new Gson();
+    }
+
+    public void registerMessageHandler(ServerMessageListener messageListener) {
+        this.messageListener = messageListener;
     }
 
     public AuthData registerUser(UserData userData) throws ResponseException {
@@ -157,4 +176,61 @@ public class ServerFacade {
         return status / 100 == 2;
     }
 
+    /****** The Websocket interaction ********/
+
+    private Session session = null;
+
+    public void connectToWebSocket() throws ResponseException {
+        try {
+            URI uri = URI.create(serverUrl.replace("http", "ws") + WEBSOCKET_ENDPOINT);
+            session = container.connectToServer(this, uri);
+        } catch (Exception ex) {
+            throw new ResponseException(
+                    ResponseException.Code.ServerError,
+                    "Unable to connect to the websocket server."
+            );
+        }
+    }
+
+    public void sendCommand(UserGameCommand command) throws ResponseException {
+        if (session == null) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                                         "Not successfully connected to the server.");
+        }
+        try {
+            session.getBasicRemote().sendText(gson.toJson(command));
+        } catch (IOException e) {
+            throw new ResponseException(ResponseException.Code.ServerError,
+                                        "Unable to send message to the websocket server."
+            );
+        }
+    }
+
+    @Override
+    public void onOpen(Session session, EndpointConfig endpointConfig) {
+        this.session = session;
+        System.out.println("Session opened!!!");
+        session.addMessageHandler(String.class, this::handleRawMessage);
+    }
+
+    private void handleRawMessage(String json) {
+        try {
+            JsonObject object = JsonParser.parseString(json).getAsJsonObject();
+            ServerMessage base = gson.fromJson(object, ServerMessage.class);
+
+            ServerMessage message = switch (base.getServerMessageType()) {
+                case LOAD_GAME ->
+                        gson.fromJson(object, GameUpdateMessage.class);
+                case NOTIFICATION ->
+                        gson.fromJson(object, NotificationMessage.class);
+                case ERROR ->
+                        gson.fromJson(object, ErrorMessage.class);
+            };
+
+            System.out.println("Received server message: " + message.getClass());
+            messageListener.onMessage(message);
+        } catch (RuntimeException ex) {
+            messageListener.onMessage(new ErrorMessage("Error handling server message: " + ex.getMessage()));
+        }
+    }
 }

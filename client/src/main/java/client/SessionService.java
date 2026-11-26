@@ -2,8 +2,7 @@ package client;
 
 import chess.ChessGame;
 import model.*;
-import websocket.messages.GameUpdateMessage;
-import websocket.messages.NotificationMessage;
+import websocket.commands.ConnectCommand;
 
 public class SessionService {
     private final SessionState sessionState;
@@ -14,12 +13,16 @@ public class SessionService {
         this.serverFacade = serverFacade;
     }
 
-    public SessionState.UserStatus getUserStatus() {
+    public UserStatus getUserStatus() {
         return sessionState.getUserStatus();
     }
 
     public GameData getGameData() {
         return sessionState.getGameData();
+    }
+
+    public void updateGameData(GameData gameData) {
+        sessionState.setGameData(gameData);
     }
 
     public int getLocalGameNumber() { return sessionState.getLocalGameNumber(); }
@@ -36,6 +39,7 @@ public class SessionService {
     public void loginUser(String username, String password) throws ResponseException {
         AuthData authData = serverFacade.loginUser(new UserData(username, password, ""));
         sessionState.signIn(authData);
+        listGames();            // seed the list of games
     }
 
     public void logoutUser() throws ResponseException {
@@ -84,39 +88,21 @@ public class SessionService {
                 int serverGameId = gameListEntry.gameID();
                 serverFacade.joinGame(sessionState.getAuthData(), playerColor, serverGameId);
                 listGames();        // update the list since I've now registered
-                gameListEntry = sessionState.getGameEntryByServerId(serverGameId);
             }
         }
-        watchGame(gameListEntry, requestedColor);
+        watchGame(gameId, requestedColor);
+        sessionState.setUserStatus(UserStatus.PLAYING_GAME);
     }
 
     public void observeGame(int gameId) throws ResponseException {
-        GameListEntry gameListEntry = sessionState.getGameEntryByInternalId(gameId);
-        watchGame(gameListEntry, ChessGame.TeamColor.WHITE);
+        watchGame(gameId, ChessGame.TeamColor.WHITE);
+        sessionState.setUserStatus(UserStatus.OBSERVING_GAME);
     }
 
-    private void watchGame(GameListEntry gameListEntry, ChessGame.TeamColor perspective) throws ResponseException {
-        // This method will be set up to watch for updates to the chess board for the given game
-        // for now we fake it by creating an empty board and registering it with the session state
-        if (gameListEntry != null) {
-            sessionState.setPerspective(perspective);
-            sessionState.setGameData(new GameData(gameListEntry.gameID(),
-                                                    gameListEntry.whiteUsername(),
-                                                    gameListEntry.blackUsername(),
-                                                    gameListEntry.gameName(),
-                                                    new ChessGame()));
-        }
-        else {
-            throw new ResponseException(400, "Invalid game ID.");
-        }
-    }
-
-    private void watchGame(GameUpdateMessage gameUpdate) {
-        GameData gameData = gameUpdate.getGameData();
-        String thisUser = sessionState.getAuthData().username();
-        ChessGame.TeamColor perspective = thisUser.equals(gameData.blackUsername()) ?
-                                         ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
+    private void watchGame(int localGameId, ChessGame.TeamColor perspective) throws ResponseException {
+        serverFacade.connectToWebSocket();
+        int serverGameId = sessionState.mapLocalGameIdToServerId(localGameId);
         sessionState.setPerspective(perspective);
-        sessionState.setGameData(gameData);
+        serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
     }
 }

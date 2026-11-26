@@ -3,12 +3,6 @@ package model;
 import chess.ChessGame;
 
 public class SessionState {
-    public enum UserStatus {
-        SIGNED_IN,
-        SIGNED_OUT,
-        PLAYING_GAME,
-        OBSERVING_GAME
-    }
 
     private UserStatus userStatus;
     private AuthData authData;
@@ -28,7 +22,7 @@ public class SessionState {
         return userStatus;
     }
 
-    private void setUserStatus(UserStatus userStatus) {
+    public void setUserStatus(UserStatus userStatus) {
         this.userStatus = userStatus;
     }
 

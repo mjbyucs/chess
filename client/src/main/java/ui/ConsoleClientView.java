@@ -6,6 +6,7 @@ import controller.MenuItem;
 import model.GameData;
 import model.GameList;
 import model.GameListEntry;
+import model.UserStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,8 +44,14 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
-    public void displayPrompt(String userStatus) {
-        System.out.print("[" + userStatus + "] >>> ");
+    public void displayPrompt(UserStatus userStatus) {
+        String promptStatus = switch (userStatus) {
+            case PLAYING_GAME -> "PLAYING";
+            case OBSERVING_GAME -> "OBSERVING";
+            case SIGNED_IN -> "LOGGED IN";
+            case SIGNED_OUT -> "LOGGED OUT";
+        };
+        System.out.print("[" + promptStatus + "] >>> ");
     }
 
     @Override
