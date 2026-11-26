@@ -64,7 +64,7 @@ public class SessionState {
     }
 
     public int getLocalGameNumber() {
-        return mapServerGameIdToLocalId(gameData.gameID());
+        return gameData == null ? -1 : mapServerGameIdToLocalId(gameData.gameID());
     }
 
     public ChessGame.TeamColor getPerspective() {

@@ -60,6 +60,7 @@ public class SessionStateTests {
     @Test
     public void gamePerspective() {
         Assertions.assertNull(sessionState.getGameData());
+        sessionState.setGameData(new GameData(1002, null, null, "game", null));
         sessionState.setGameList(gameList);
         sessionState.setPerspective(ChessGame.TeamColor.WHITE);
         Assertions.assertEquals(1, sessionState.getLocalGameNumber());
