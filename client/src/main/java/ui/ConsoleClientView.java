@@ -1,11 +1,13 @@
 package ui;
 
 import chess.ChessGame;
+import chess.ChessPosition;
 import controller.MenuItem;
 import model.GameData;
 import model.GameList;
 import model.GameListEntry;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -36,6 +38,7 @@ public class ConsoleClientView implements ClientView {
                     EscapeSequences.SET_TEXT_COLOR_GREEN, menuItem.cmd(),
                     EscapeSequences.RESET_TEXT_COLOR, menuItem.description()));
         }
+        //noinspection JavaPrintToLogpoint
         System.out.println(builder);
     }
 
@@ -55,9 +58,16 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
-    public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId) {
+    public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId,
+                                  ChessPosition optionPosition) {
         if (gameData != null && perspective != null) {
-            boardRenderer.renderChessBoard(gameData, perspective, gameId);
+            List<ChessPosition> movePositions = new ArrayList<>();
+            if (optionPosition != null) {
+                for (var move : gameData.game().validMoves(optionPosition)) {
+                    movePositions.add(move.getEndPosition());
+                }
+            }
+            boardRenderer.renderChessBoard(gameData, perspective, gameId, optionPosition, movePositions);
         }
     }
 

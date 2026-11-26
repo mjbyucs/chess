@@ -126,13 +126,13 @@ public class GameController {
             case "observe" -> {
                 if (executeObserveGameCmd(command)) {
                     clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()));
+                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()), null);
                 }
             }
             case "join" -> {
                 if (executeJoinGameCmd(command)) {
                     clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()));
+                            clientView.mapInternalGameIdToViewId(sessionService.getLocalGameNumber()), null);
                 }
             }
         }

@@ -6,6 +6,7 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 import model.GameData;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class ConsoleBoardRenderer implements BoardRenderer {
@@ -13,16 +14,20 @@ public class ConsoleBoardRenderer implements BoardRenderer {
     private static final String BORDER_FG_COLOR = EscapeSequences.SET_TEXT_COLOR + "22m";
     private static final String LIGHT_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "187m";
     private static final String DARK_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "65m";
+    private static final String SELECTED_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "33m";    private static final String LIGHT_HIGHLIGHT_COLOR = EscapeSequences.SET_BG_COLOR + "220m"; // light green
+    private static final String DARK_HIGHLIGHT_COLOR = EscapeSequences.SET_BG_COLOR + "136m";  // dark teal-green
     private static final String LABEL_COLOR = EscapeSequences.SET_TEXT_COLOR_RED;
     private static final String PLAYER_NAME_COLOR = EscapeSequences.SET_TEXT_COLOR_WHITE;
 
     @Override
-    public void renderChessBoard(GameData chessGame, ChessGame.TeamColor perspective, int gameId) {
-        System.out.print(produceCompleteRendering(chessGame, perspective, gameId));
+    public void renderChessBoard(GameData chessGame, ChessGame.TeamColor perspective, int gameId,
+                                 ChessPosition highlightPiece, List<ChessPosition> highlightPositions) {
+        System.out.print(produceCompleteRendering(chessGame, perspective, gameId, highlightPiece, highlightPositions));
     }
 
     // package access in case we want to test the string generated
-    String produceCompleteRendering(GameData chessGame, ChessGame.TeamColor perspective, int gameId) {
+    String produceCompleteRendering(GameData chessGame, ChessGame.TeamColor perspective, int gameId,
+                                    ChessPosition highlightPiece, List<ChessPosition> highlightPositions) {
         StringBuilder rendering = new StringBuilder();
         String whitePlayerName = formatPlayerName(ChessGame.TeamColor.WHITE, chessGame.whiteUsername());
         String blackPlayerName = formatPlayerName(ChessGame.TeamColor.BLACK, chessGame.blackUsername());
@@ -51,7 +56,8 @@ public class ConsoleBoardRenderer implements BoardRenderer {
 
         rendering.append(drawPlayerName(perspective == ChessGame.TeamColor.WHITE ? blackPlayerName : whitePlayerName));
         rendering.append(drawFiles(files));
-        rendering.append(drawBoardWithRanks(chessGame.game().getBoard(), ranks, files));
+        rendering.append(drawBoardWithRanks(chessGame.game().getBoard(), ranks, files,
+                                            highlightPiece, highlightPositions));
         rendering.append(drawFiles(files));
         rendering.append(drawPlayerName(perspective == ChessGame.TeamColor.WHITE ? whitePlayerName : blackPlayerName));
         // clean the rest of the terminal and prepare it for user interaction
@@ -65,15 +71,31 @@ public class ConsoleBoardRenderer implements BoardRenderer {
         return String.format("%15s: %-13s", color.name() + " Player",username);
     }
 
-    private String drawBoardWithRanks(ChessBoard chessBoard, char[] ranks, char[] files) {
+    private String getSquareBackground(int row, int col, ChessPosition pos,
+                                       ChessPosition highlightSq, List<ChessPosition> highlightPossibilities) {
+        if (pos.equals(highlightSq)) {
+            return SELECTED_SQ_COLOR;
+        }
+        int evenOdd = (row + col) % 2;
+        if (highlightPossibilities.contains(pos)) {
+            return evenOdd == 0 ? LIGHT_HIGHLIGHT_COLOR : DARK_HIGHLIGHT_COLOR;
+        }
+        else {
+            return evenOdd == 0 ? LIGHT_SQ_COLOR : DARK_SQ_COLOR;
+        }
+    }
+
+    private String drawBoardWithRanks(ChessBoard chessBoard, char[] ranks, char[] files,
+                                      ChessPosition highlightPiece, List<ChessPosition> highlightPositions) {
         StringBuilder board = new StringBuilder();
         int renderRow = 1;
         for (char rank : ranks) {
             drawRankColumn(board, rank);
             int r = Character.digit(rank, 10);
             for (int c = 1; c <= ChessBoard.getBoardSize(); c++) {
-                String bgColor = ((renderRow + c) % 2) == 0 ? LIGHT_SQ_COLOR : DARK_SQ_COLOR;
-                ChessPiece piece = chessBoard.getPiece(new ChessPosition(r, files[c-1] - 'a' + 1));
+                ChessPosition position = new ChessPosition(r, files[c-1] - 'a' + 1);
+                String bgColor = getSquareBackground(renderRow, c, position, highlightPiece, highlightPositions);
+                ChessPiece piece = chessBoard.getPiece(position);
                 String renderedPiece = mapPieceToRendered(piece);
                 board.append(bgColor).append(renderedPiece);
             }
@@ -129,10 +151,21 @@ public class ConsoleBoardRenderer implements BoardRenderer {
         ConsoleBoardRenderer renderer = new ConsoleBoardRenderer();
         GameData game = new GameData(999, "Betty White", "Jack Black",
                                     "The GAME", new ChessGame());
-        renderer.renderChessBoard(game, ChessGame.TeamColor.WHITE, 999);
+        renderer.renderChessBoard(game, ChessGame.TeamColor.WHITE, 999, null,
+                List.of(new ChessPosition(1, 4), new ChessPosition(1,5),
+                        new ChessPosition(8, 4), new ChessPosition(8, 5)));
 
         System.out.print("Press enter to see the board from Black's perspective: ");
         new Scanner(System.in).nextLine();
-        renderer.renderChessBoard(game, ChessGame.TeamColor.BLACK, 1000);
+        renderer.renderChessBoard(game, ChessGame.TeamColor.BLACK, 1000,
+                new ChessPosition(7, 2),
+                List.of(new ChessPosition(3, 3),
+                        new ChessPosition(4, 4),
+                        new ChessPosition(5, 5),
+                        new ChessPosition(6, 6),
+                        new ChessPosition(3, 6),
+                        new ChessPosition(4, 5),
+                        new ChessPosition(5, 4),
+                        new ChessPosition(6, 3)));
     }
 }
