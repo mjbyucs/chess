@@ -1,15 +1,15 @@
 package ui;
 
 import chess.ChessGame;
+import controller.MenuItem;
 import model.GameData;
 import model.GameList;
 import model.GameListEntry;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class ConsoleClientView implements ClientView {
-    private static final String QUIT_HELP_COMMANDS = formatCommand("quit", "playing chess") +
-                                                     formatCommand("help", "with possible commands");
     private final Scanner scanner;
     private final BoardRenderer boardRenderer;
 
@@ -24,45 +24,24 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
-    public void displayPreLoginPrompt() {
-        System.out.print("[LOGGED OUT] >>> ");
-    }
-
-    @Override
-    public void displayPostLoginPrompt() {
-        System.out.print("[LOGGED IN] >>> ");
-    }
-
-    @Override
     public String getUserRequest() {
         return scanner.hasNextLine() ? scanner.nextLine() : null;
     }
 
     @Override
-    public void displayPreLoginHelp() {
-        System.out.println(
-                formatCommand("register <USERNAME> <PASSWORD> <EMAIL>", "to create an account") +
-                formatCommand("login <USERNAME> <PASSWORD>", "to play chess") +
-                QUIT_HELP_COMMANDS
-        );
+    public void displayMenu(List<MenuItem> menuItems) {
+        StringBuilder builder = new StringBuilder();
+        for (var menuItem : menuItems) {
+            builder.append(String.format("  %s%s%s - %s\n",
+                    EscapeSequences.SET_TEXT_COLOR_GREEN, menuItem.cmd(),
+                    EscapeSequences.RESET_TEXT_COLOR, menuItem.description()));
+        }
+        System.out.println(builder);
     }
 
     @Override
-    public void displayPostLoginHelp() {
-        System.out.println(
-                formatCommand("create <NAME>", "a game") +
-                formatCommand("list", "games") +
-                formatCommand("join <ID> [WHITE|BLACK]", "a game") +
-                formatCommand("observe <ID>", "a game") +
-                formatCommand("logout", "when you are done") +
-                QUIT_HELP_COMMANDS
-        );
-
-    }
-
-    private static String formatCommand(String cmd, String description) {
-        return String.format("  %s%s%s - %s\n", EscapeSequences.SET_TEXT_COLOR_GREEN, cmd,
-                                                EscapeSequences.RESET_TEXT_COLOR, description);
+    public void displayPrompt(String userStatus) {
+        System.out.print("[" + userStatus + "] >>> ");
     }
 
     @Override

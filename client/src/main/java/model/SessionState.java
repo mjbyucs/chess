@@ -6,6 +6,8 @@ public class SessionState {
     public enum UserStatus {
         SIGNED_IN,
         SIGNED_OUT,
+        PLAYING_GAME,
+        OBSERVING_GAME
     }
 
     private UserStatus userStatus;
@@ -21,6 +23,10 @@ public class SessionState {
 
     public boolean isUserLoggedIn() {
         return userStatus == UserStatus.SIGNED_IN;
+    }
+
+    public UserStatus getUserStatus() {
+        return userStatus;
     }
 
     private void setUserStatus(UserStatus userStatus) {

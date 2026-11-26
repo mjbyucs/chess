@@ -12,6 +12,10 @@ public class SessionService {
         this.serverFacade = serverFacade;
     }
 
+    public SessionState.UserStatus getUserStatus() {
+        return sessionState.getUserStatus();
+    }
+
     public boolean isUserLoggedIn() {
         return sessionState.isUserLoggedIn();
     }
