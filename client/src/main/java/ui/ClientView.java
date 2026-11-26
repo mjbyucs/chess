@@ -15,6 +15,7 @@ public interface ClientView {
     void displayMenu(List<MenuItem> menuItems);
     void displayMessage(String message);
     void displayErrorMessage(String message);
+    void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId);
     void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId,
                            ChessPosition optionPosition);
     void displayGameList(GameList games);

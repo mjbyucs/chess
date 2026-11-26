@@ -58,6 +58,11 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
+    public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId) {
+        displayChessBoard(gameData, perspective, gameId, null);
+    }
+
+    @Override
     public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId,
                                   ChessPosition optionPosition) {
         if (gameData != null && perspective != null) {
