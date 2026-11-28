@@ -8,7 +8,7 @@ import org.mindrot.jbcrypt.BCrypt;
 
 public class UserService {
     private static final String VALID_USERNAME_PATTERN = "^[A-Za-z0-9_]{1,32}$";
-    private static final String VALID_PASSWORD_PATTERN = "^\\p{Print}{1,32}$";       // 1 minimum non-white space chars
+    private static final String VALID_PASSWORD_PATTERN = "^\\S{1,32}$";       // 1-32 non-white space chars
     private static final String VALID_EMAIL_PATTERN = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
     private final UserDAO userDAO;
     private final AuthService authService;
