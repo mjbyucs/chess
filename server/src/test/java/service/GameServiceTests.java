@@ -9,6 +9,7 @@ import dataaccess.memory.MemoryGameDataStore;
 import dataaccess.memory.MemoryUserDataStore;
 import model.AuthorizationRequest;
 import model.GameData;
+import model.MoveResult;
 import model.UserData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -337,12 +338,11 @@ public class GameServiceTests {
         int gameID = createValidGameWithPlayer("white");
         ChessPosition startPos = new ChessPosition(2, 4);
         ChessPosition endPos = new ChessPosition(4, 4);
-        GameService.GameState gameState = gameService.makeMove(authorizationRequest, gameID,
+        MoveResult moveResult = gameService.makeMove(authorizationRequest, gameID,
                                                                 new ChessMove(startPos, endPos));
-        Assertions.assertEquals(GameService.GameState.IN_PROGRESS, gameState);
-        GameData gameData = gameService.getGame(gameID);
-        Assertions.assertNull(gameData.game().getBoard().getPiece(startPos));
-        Assertions.assertNotNull(gameData.game().getBoard().getPiece(endPos));
+        Assertions.assertEquals(GameService.GameState.IN_PROGRESS, moveResult.gameState());
+        Assertions.assertNull(moveResult.gameData().game().getBoard().getPiece(startPos));
+        Assertions.assertNotNull(moveResult.gameData().game().getBoard().getPiece(endPos));
     }
 
     Map<ChessMove, GameService.GameState> getWhiteWinningMoveMap() {
@@ -386,8 +386,8 @@ public class GameServiceTests {
             gameService.joinGame(authorizationRequest2, gameID, "black");
             AuthorizationRequest curAuthRequest = authorizationRequest;
             for (Map.Entry<ChessMove, GameService.GameState> entry : moveMap.entrySet()) {
-                GameService.GameState state = gameService.makeMove(curAuthRequest, gameID, entry.getKey());
-                Assertions.assertEquals(entry.getValue(), state);
+                MoveResult moveResult = gameService.makeMove(curAuthRequest, gameID, entry.getKey());
+                Assertions.assertEquals(entry.getValue(), moveResult.gameState());
                 curAuthRequest = curAuthRequest == authorizationRequest ? authorizationRequest2 : authorizationRequest;
             }
         } catch (Exception e) {

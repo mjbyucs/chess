@@ -9,6 +9,7 @@ import dataaccess.UnauthorizedException;
 import model.AuthData;
 import model.AuthorizationRequest;
 import model.GameData;
+import model.MoveResult;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -149,9 +150,9 @@ public class GameService {
         return validateUserAndGameTakeAction(authorizationRequest, gameID, GameService::getUserColorFromGame);
     }
 
-    private Optional<ChessGame.TeamColor> validateUserAndGameTakeAction(
+    private <T> T validateUserAndGameTakeAction(
             AuthorizationRequest authorizationRequest, Integer gameID,
-            BiFunction<String, GameData, Optional<ChessGame.TeamColor>> operation)
+            BiFunction<String, GameData, T> operation)
             throws UnauthorizedException, InvalidGameException, GameStateException {
         AuthData authData = authService.getAuthData(authorizationRequest.authToken());
         if (authData == null) {
@@ -183,10 +184,10 @@ public class GameService {
         return playerColor != null ? Optional.of(playerColor) : Optional.empty();
     }
 
-    public GameState makeMove(AuthorizationRequest authorizationRequest, Integer gameID, ChessMove move)
+    public MoveResult makeMove(AuthorizationRequest authorizationRequest, Integer gameID, ChessMove move)
             throws UnauthorizedException, InvalidGameException, GameStateException {
         try {
-            Optional<ChessGame.TeamColor> color = validateUserAndGameTakeAction(authorizationRequest, gameID,
+            return validateUserAndGameTakeAction(authorizationRequest, gameID,
                     (username, gameData) -> {
                         Optional<ChessGame.TeamColor> playerColor = getUserColorFromGame(username, gameData);
                         if (playerColor.isEmpty()) {
@@ -202,26 +203,23 @@ public class GameService {
                         }
                         gameDAO.updateGame(gameID, gameData.game());
 
-                        return playerColor;
+                        ChessGame.TeamColor opponentColor = playerColor.get() == ChessGame.TeamColor.WHITE ?
+                                ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
+                        ChessGame game = getGame(gameID).game();
+                        GameState gameState = GameState.IN_PROGRESS;
+                        if (game.isInCheckmate(opponentColor)) {
+                            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                                    GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
+                        } else if (game.isInCheck(opponentColor)) {
+                            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                                    GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
+                        } else if (game.isInStalemate(opponentColor)) {
+                            gameState = GameState.STALEMATE;
+                        } else if (game.getColorResigned() != null) {
+                            gameState = GameState.RESIGNED;
+                        }
+                        return new MoveResult(gameState, gameData);
                     });
-            // color has to be non-empty or we would have thrown an exception
-            ChessGame.TeamColor playerColor = color.orElse(ChessGame.TeamColor.WHITE);
-            ChessGame.TeamColor opponentColor = playerColor == ChessGame.TeamColor.WHITE ?
-                    ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
-            ChessGame game = getGame(gameID).game();
-            GameState gameState = GameState.IN_PROGRESS;
-            if (game.isInCheckmate(opponentColor)) {
-                gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                        GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
-            } else if (game.isInCheck(opponentColor)) {
-                gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                        GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
-            } else if (game.isInStalemate(opponentColor)) {
-                gameState = GameState.STALEMATE;
-            } else if (game.getColorResigned() != null) {
-                gameState = GameState.RESIGNED;
-            }
-            return gameState;
         } catch (IllegalStateException ex) {
             throw new GameStateException(ex.getMessage());
         }
