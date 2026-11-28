@@ -95,7 +95,7 @@ public class WebSocketHandler {
         connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
         connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage);
         connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(),
-                                            gameService.getGame(connectCmd.getGameID()));
+                                            gameService.getGame(authRequest, connectCmd.getGameID()));
     }
 
     private void leave(WsMessageContext ctx, JsonObject jsonObject)
@@ -140,7 +140,7 @@ public class WebSocketHandler {
             GameService.GameState gamestate = gameService.makeMove(authRequest, moveCmd.getGameID(), moveCmd.getMove());
             String username = userService.getAuthorizedUsername(authRequest);
             connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(),
-                                                    gameService.getGame(moveCmd.getGameID()));
+                                                    gameService.getGame(authRequest, moveCmd.getGameID()));
             connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
                     username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
                             " to " + displayPosition(moveCmd.getMove().getEndPosition()));

@@ -54,7 +54,15 @@ public class GameService {
         return gameDAO.addGame(gameName, new ChessGame());
     }
 
-    public GameData getGame(int gameID) {
+    public GameData getGame(AuthorizationRequest authorizationRequest, int gameId) throws UnauthorizedException {
+        AuthData authData = authService.getAuthData(authorizationRequest.authToken());
+        if (authData == null) {
+            throw new UnauthorizedException();
+        }
+        return getGame(gameId);
+    }
+
+    protected GameData getGame(int gameID) {
         return gameDAO.getGameByID(gameID);
     }
 
