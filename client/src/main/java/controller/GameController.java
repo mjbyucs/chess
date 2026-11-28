@@ -260,7 +260,8 @@ public class GameController {
             clientView.displayErrorMessage("Invalid parameters for 'move'. " +
                                             "Supply two board position arguments (e.g., c1 e3).");
         }
-
+        else {
+        }
     }
 
     private void executeRedrawCmd(String[] command) {
@@ -268,23 +269,27 @@ public class GameController {
             clientView.displayErrorMessage("'redraw' does not take additional parameters." +
                                             " Did you intend to redraw the board?");
         }
-        clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                                        sessionService.getLocalGameNumber());
+        else {
+            clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
+                    sessionService.getLocalGameNumber());
+        }
     }
 
     private void executeShowMovesCmd(String[] command) {
         if (command.length != 2) {
             clientView.displayErrorMessage("Invalid parameters for 'show'. Supply a board position (e.g., a4)");
         }
-        try {
-            ChessPosition targetPos = parsePosition(command[1]);
-            if (sessionService.getGameData().game().getBoard().getPiece(targetPos) == null) {
-                throw new IllegalArgumentException("No piece at position " + command[1]);
+        else {
+            try {
+                ChessPosition targetPos = parsePosition(command[1]);
+                if (sessionService.getGameData().game().getBoard().getPiece(targetPos) == null) {
+                    throw new IllegalArgumentException("No piece at position " + command[1]);
+                }
+                clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
+                        sessionService.getLocalGameNumber(), targetPos);
+            } catch (IllegalArgumentException ex) {
+                clientView.displayErrorMessage(ex.getMessage());
             }
-            clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                                         sessionService.getLocalGameNumber(), targetPos);
-        } catch (IllegalArgumentException ex) {
-            clientView.displayErrorMessage(ex.getMessage());
         }
     }
 
@@ -293,7 +298,8 @@ public class GameController {
             clientView.displayErrorMessage("'resign' does not take additional parameters." +
                                             " Did you intend to resign from the game?");
         }
-
+        else {
+        }
     }
 
     private void executeLeaveCmd(String[] command) {
@@ -301,7 +307,8 @@ public class GameController {
             clientView.displayErrorMessage("'leave' does not take additional parameters." +
                                             " Did you intend to leave the game?");
         }
-
+        else {
+        }
     }
 
     private ChessPosition parsePosition(String posString) {
@@ -315,7 +322,7 @@ public class GameController {
             throw new IllegalArgumentException("Board file value must be 'a-h'.");
         }
         if (row < 1 || row > 8) {
-            throw new IllegalArgumentException("Board rank value must be 'a-8'.");
+            throw new IllegalArgumentException("Board rank value must be '1-8'.");
         }
         return new ChessPosition(row, col);
     }
