@@ -70,7 +70,7 @@ public class ConnectionManager {
     public void sendLoadGameMessage(WsMessageContext rootCtx, Integer gameID, GameData gameData) {
         GameUpdateMessage updateMessage = new GameUpdateMessage(gameData);
         if (rootCtx != null) {
-            rootCtx.send(updateMessage);
+            sendMessageToRecipients(null, updateMessage, Set.of(rootCtx));
         }
         else {
             Set<WsContext> recipients;
@@ -96,6 +96,6 @@ public class ConnectionManager {
 
     public void sendError(WsMessageContext rootCtx, String errorMessage) {
         // we only send an error to the root client
-        rootCtx.send(new ErrorMessage(errorMessage));
+        sendMessageToRecipients(null, new ErrorMessage(errorMessage), Set.of(rootCtx));
     }
 }
