@@ -1,6 +1,7 @@
 package ui;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import chess.ChessPosition;
 import controller.MenuItem;
 import model.GameData;
@@ -9,6 +10,7 @@ import model.GameListEntry;
 import model.UserStatus;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Scanner;
 
@@ -75,6 +77,10 @@ public class ConsoleClientView implements ClientView {
         if (gameData != null && perspective != null) {
             List<ChessPosition> movePositions = new ArrayList<>();
             if (optionPosition != null) {
+                Collection<ChessMove> moves = gameData.game().validMoves(optionPosition);
+                if (moves == null) {
+                    throw new IllegalArgumentException("Position does not produce valid moves.");
+                }
                 for (var move : gameData.game().validMoves(optionPosition)) {
                     movePositions.add(move.getEndPosition());
                 }
