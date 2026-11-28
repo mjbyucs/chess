@@ -1,9 +1,6 @@
 package client;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import jakarta.websocket.*;
 import model.*;
 import websocket.commands.UserGameCommand;
@@ -19,6 +16,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ServerFacade extends Endpoint {
     public static final String DEFAULT_SERVER_URL = "http://localhost";
@@ -33,6 +32,7 @@ public class ServerFacade extends Endpoint {
     private final Gson gson;
     private final String serverUrl;
     private ServerMessageListener messageListener;
+    private Logger logger = Logger.getLogger(ServerFacade.class.getName());
 
     private record GameCreatedData(int gameID) {}
     private record GameListResponse(GameList games) {}
@@ -215,22 +215,27 @@ public class ServerFacade extends Endpoint {
 
     private void handleRawMessage(String json) {
         try {
-            JsonObject object = JsonParser.parseString(json).getAsJsonObject();
-            ServerMessage base = gson.fromJson(object, ServerMessage.class);
-
+            JsonElement element = JsonParser.parseString(json);
+            if (!element.isJsonObject()) {
+                throw new IllegalArgumentException("Command must be a JSON object");
+            }
+            JsonObject jsonObject = element.getAsJsonObject();
+            ServerMessage base = gson.fromJson(jsonObject, ServerMessage.class);
+            if (base == null || base.getServerMessageType() == null) {
+                throw new IllegalArgumentException("Missing message type");
+            }
             ServerMessage message = switch (base.getServerMessageType()) {
                 case LOAD_GAME ->
-                        gson.fromJson(object, GameUpdateMessage.class);
+                        gson.fromJson(jsonObject, GameUpdateMessage.class);
                 case NOTIFICATION ->
-                        gson.fromJson(object, NotificationMessage.class);
+                        gson.fromJson(jsonObject, NotificationMessage.class);
                 case ERROR ->
-                        gson.fromJson(object, ErrorMessage.class);
+                        gson.fromJson(jsonObject, ErrorMessage.class);
             };
-
-            System.out.println("Received server message: " + message.getClass());
             messageListener.onMessage(message);
         } catch (RuntimeException ex) {
-            messageListener.onMessage(new ErrorMessage("Error handling server message: " + ex.getMessage()));
+            logger.log(Level.SEVERE, "Error handling server message.", ex);
+            messageListener.onMessage(new ErrorMessage("Error handling server message"));
         }
     }
 }
