@@ -58,11 +58,11 @@ public class ChessGame {
     }
 
     /**
-     * Gets all valid moves for a piece at the given location
+     * Gets all valid moves for a piece at the given location.
      *
      * @param startPosition the piece to get valid moves for
      * @return Set of valid moves for requested piece, or null if no piece at
-     * startPosition
+     * startPosition or the game is over (and therefore no moves available)
      */
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
         Objects.requireNonNull(gameBoard, "game board");

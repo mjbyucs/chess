@@ -62,7 +62,7 @@ public class ChessPiece {
     }
 
     /**
-     * Calculates all the positions a chess piece can move to attack another square.
+     * Calculates all the positions a chess piece can attack another square.
      *
      * @return Collection of valid moves
      */
