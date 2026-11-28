@@ -85,7 +85,7 @@ public class UserServiceTests {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.register(new RegisterRequest(
-                        USER_NAME, "with\u0007bell", USER_NAME + "@byu.edu"))
+                        USER_NAME, "with bell", USER_NAME + "@byu.edu"))
         );
         Assertions.assertThrows(
                 IllegalArgumentException.class,
