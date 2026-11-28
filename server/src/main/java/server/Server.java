@@ -50,7 +50,7 @@ public class Server {
                         webSocketHandler.closeConnection(ctx);
                     });
                     ws.onMessage(ctx-> {
-                        System.out.println("WS Connection closed for " + ctx.sessionId() + " : " + ctx.message());
+                        System.out.println("WS Connection message for " + ctx.sessionId() + " : " + ctx.message());
                         webSocketHandler.message(ctx);
                     });
                     ws.onError(ctx-> {
