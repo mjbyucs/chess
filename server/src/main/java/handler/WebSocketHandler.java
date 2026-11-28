@@ -149,6 +149,9 @@ public class WebSocketHandler {
 
     private void move(WsMessageContext ctx, JsonObject jsonObject) throws UnauthorizedException, InvalidGameException {
         MakeMoveCommand moveCmd = gson.fromJson(jsonObject, MakeMoveCommand.class);
+        if (moveCmd.getMove() == null) {
+            throw new IllegalArgumentException("Missing move command.");
+        }
         AuthorizationRequest authRequest = getAuthRequest(moveCmd);
         try {
             MoveResult moveResult = gameService.makeMove(authRequest, moveCmd.getGameID(), moveCmd.getMove());
