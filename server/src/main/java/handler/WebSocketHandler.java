@@ -2,9 +2,8 @@ package handler;
 
 import chess.ChessGame;
 import chess.ChessPosition;
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
+import model.MoveResult;
 import service.GameStateException;
 import service.InvalidGameException;
 import dataaccess.UnauthorizedException;
@@ -55,16 +54,25 @@ public class WebSocketHandler {
     }
 
     private void dispatchCommand(WsMessageContext ctx, String message) {
-        JsonObject jsonObject = JsonParser.parseString(message).getAsJsonObject();
-        UserGameCommand base = gson.fromJson(jsonObject, UserGameCommand.class);
-
         try {
+            JsonElement element = JsonParser.parseString(message);
+            if (!element.isJsonObject()) {
+                throw new IllegalArgumentException("Command must be a JSON object");
+            }
+            JsonObject jsonObject = element.getAsJsonObject();
+            UserGameCommand base = gson.fromJson(jsonObject, UserGameCommand.class);
+            if (base == null || base.getCommandType() == null) {
+                throw new IllegalArgumentException("Missing commandType");
+            }
+
             switch (base.getCommandType()) {
                 case CONNECT -> connect(ctx, jsonObject);
                 case LEAVE -> leave(ctx, jsonObject);
                 case RESIGN -> resign(ctx, jsonObject);
                 case MAKE_MOVE -> move(ctx, jsonObject);
             }
+        } catch (JsonParseException | IllegalArgumentException ex) {
+            connectionManager.sendError(ctx, "Invalid command sent.");
         } catch (UnauthorizedException ex) {
             connectionManager.sendError(ctx, "The user isn't authenticated.");
         } catch (InvalidGameException e) {
@@ -95,7 +103,7 @@ public class WebSocketHandler {
         connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
         connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage);
         connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(),
-                                            gameService.getGame(authRequest, connectCmd.getGameID()));
+                                                gameService.getGame(authRequest, connectCmd.getGameID()));
     }
 
     private void leave(WsMessageContext ctx, JsonObject jsonObject)
@@ -137,16 +145,15 @@ public class WebSocketHandler {
         MakeMoveCommand moveCmd = gson.fromJson(jsonObject, MakeMoveCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(moveCmd);
         try {
-            GameService.GameState gamestate = gameService.makeMove(authRequest, moveCmd.getGameID(), moveCmd.getMove());
+            MoveResult moveResult = gameService.makeMove(authRequest, moveCmd.getGameID(), moveCmd.getMove());
             String username = userService.getAuthorizedUsername(authRequest);
-            connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(),
-                                                    gameService.getGame(authRequest, moveCmd.getGameID()));
+            connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(), moveResult.gameData());
             connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
                     username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
                             " to " + displayPosition(moveCmd.getMove().getEndPosition()));
-            if (gamestate != GameService.GameState.IN_PROGRESS) {
+            if (moveResult.gameState() != GameService.GameState.IN_PROGRESS) {
                 connectionManager.broadcastNotification(null, moveCmd.getGameID(),
-                                                        getGameStateMessage(gamestate, username));
+                                                        getGameStateMessage(moveResult.gameState(), username));
             }
         } catch (GameStateException ex) {
             connectionManager.sendError(ctx, ex.getErrorMessage());
