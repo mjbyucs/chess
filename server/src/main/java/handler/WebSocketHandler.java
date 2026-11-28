@@ -34,20 +34,23 @@ public class WebSocketHandler {
     }
 
     public void registerConnection(WsConnectContext ctx) {
+        logger.log(Level.INFO, "WebSocket connection " + ctx.sessionId() + " OPENED." );
         connectionManager.addConnection(ctx);
     }
 
     public void closeConnection(WsCloseContext ctx) {
+        logger.log(Level.INFO, "WebSocket connection " + ctx.sessionId() + " CLOSED." );
         connectionManager.removeConnection(ctx);
     }
 
     public void message(WsMessageContext ctx) {
+        logger.log(Level.INFO, "WebSocket connection " + ctx.sessionId() + " message: " + ctx.message());
         dispatchCommand(ctx, ctx.message());
     }
 
     public void handleError(WsErrorContext ctx) {
         // What else should we do with a web socket error?
-        logger.log(Level.SEVERE, "WebSocket error for connection " + ctx.sessionId(), ctx.error());
+        logger.log(Level.SEVERE, "WebSocket ERROR for connection " + ctx.sessionId(), ctx.error());
         connectionManager.removeConnection(ctx);
     }
 
