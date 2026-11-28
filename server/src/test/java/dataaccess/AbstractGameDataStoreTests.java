@@ -21,7 +21,7 @@ abstract public class AbstractGameDataStoreTests {
     protected abstract void tearDownDAOs();
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws AlreadyTakenException {
         userDAO = createUserDAO();
         userDAO.addUserData(new UserData(DEFAULT_USER_NAME, "", ""));
         gameDAO = createGameDAO();

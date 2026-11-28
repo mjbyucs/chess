@@ -1,9 +1,6 @@
 package dataaccess.sql;
 
-import dataaccess.AbstractUserDataStoreTests;
-import dataaccess.DataAccessException;
-import dataaccess.DatabaseManager;
-import dataaccess.UserDAO;
+import dataaccess.*;
 import model.UserData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -32,7 +29,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
 
 
     @Test
-    void sqlExceptionOnAddUser() {
+    void sqlExceptionOnAddUser() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -43,7 +40,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnGetUserData() {
+    void sqlExceptionOnGetUserData() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -54,7 +51,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnGetIdForUsername() {
+    void sqlExceptionOnGetIdForUsername() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -65,7 +62,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnDeleteUserData() {
+    void sqlExceptionOnDeleteUserData() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();

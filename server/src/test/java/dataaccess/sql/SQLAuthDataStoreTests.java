@@ -15,7 +15,7 @@ public class SQLAuthDataStoreTests extends AbstractAuthDataStoreTests {
     private final AuthData defaultAuth = new AuthData(DEFAULT_AUTH_TOKEN, "user");
 
     @Override
-    protected AuthDAO createAuthDAO() {
+    protected AuthDAO createAuthDAO() throws AlreadyTakenException {
         sqlTestHelper = new TestSQLHelper();
         DatabaseManager.createDatabase();
         SQLUserDataStore userDataStore = new SQLUserDataStore(DatabaseManager::getConnection);

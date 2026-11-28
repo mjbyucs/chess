@@ -12,11 +12,11 @@ abstract public class AbstractAuthDataStoreTests {
     protected AuthDAO authDAO;
     private final AuthData defaultAuth = new AuthData(DEFAULT_AUTH_TOKEN, "user");
 
-    protected abstract AuthDAO createAuthDAO();
+    protected abstract AuthDAO createAuthDAO() throws AlreadyTakenException;
     protected abstract void tearDownDAO();
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws AlreadyTakenException {
         authDAO = createAuthDAO();
     }
 
