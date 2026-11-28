@@ -64,6 +64,12 @@ public class WebSocketHandler {
             if (base == null || base.getCommandType() == null) {
                 throw new IllegalArgumentException("Missing commandType");
             }
+            if (base.getAuthToken() == null) {
+                throw new IllegalArgumentException("Missing authToken");
+            }
+            if (base.getGameID() == null) {
+                throw new IllegalArgumentException("Missing game ID");
+            }
 
             switch (base.getCommandType()) {
                 case CONNECT -> connect(ctx, jsonObject);
