@@ -6,42 +6,52 @@ import model.GameData;
 import websocket.messages.ErrorMessage;
 import websocket.messages.GameUpdateMessage;
 import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ConnectionManager {
-    private final Map<WsContext, List<Integer>> ctxToGameIdMap = new HashMap<>();
-    private final Map<Integer, List<WsContext>> gameIDToCtxMap = new HashMap<>();
+    private final Object lock = new Object();
+    private final Map<WsContext, Set<Integer>> ctxToGameIdMap = new HashMap<>();
+    private final Map<Integer, Set<WsContext>> gameIDToCtxMap = new HashMap<>();
+    private final Logger logger = Logger.getLogger(ConnectionManager.class.getName());
 
     public void addConnection(WsContext ctx) {
-        ctxToGameIdMap.put(ctx, new ArrayList<>());
+        synchronized (lock) {
+            ctxToGameIdMap.put(ctx, new HashSet<>());
+        }
     }
 
     public void removeConnection(WsContext ctx) {
-        List<Integer> gameIDs = new ArrayList<>(ctxToGameIdMap.getOrDefault(ctx, List.of()));
-        for (Integer gameID : gameIDs) {
-            disassociateConnectionWithGame(ctx, gameID);
+        synchronized (lock) {
+            List<Integer> gameIDs = new ArrayList<>(ctxToGameIdMap.getOrDefault(ctx, Set.of()));
+            for (Integer gameID : gameIDs) {
+                disassociateConnectionWithGame(ctx, gameID);
+            }
+            ctxToGameIdMap.remove(ctx);
         }
-        ctxToGameIdMap.remove(ctx);
     }
 
     public void associateConnectionWithGame(WsContext ctx, Integer gameID) {
-        ctxToGameIdMap.get(ctx).add(gameID);
-        if (!gameIDToCtxMap.containsKey(gameID)) {
-            gameIDToCtxMap.put(gameID, new ArrayList<>());
+        synchronized (lock) {
+            ctxToGameIdMap.get(ctx).add(gameID);
+            if (!gameIDToCtxMap.containsKey(gameID)) {
+                gameIDToCtxMap.put(gameID, new HashSet<>());
+            }
+            gameIDToCtxMap.get(gameID).add(ctx);
         }
-        gameIDToCtxMap.get(gameID).add(ctx);
     }
 
     public void disassociateConnectionWithGame(WsContext ctx, Integer gameID) {
-        if (gameIDToCtxMap.containsKey(gameID)) {
-            gameIDToCtxMap.get(gameID).remove(ctx);
-        }
-        if (ctxToGameIdMap.containsKey(ctx)) {
-            ctxToGameIdMap.get(ctx).remove(gameID);
+        synchronized (lock) {
+            if (gameIDToCtxMap.containsKey(gameID)) {
+                gameIDToCtxMap.get(gameID).remove(ctx);
+            }
+            if (ctxToGameIdMap.containsKey(ctx)) {
+                ctxToGameIdMap.get(ctx).remove(gameID);
+            }
         }
     }
 
@@ -50,11 +60,11 @@ public class ConnectionManager {
      */
     public void broadcastNotification(WsContext rootCtx, Integer gameID, String message) {
         NotificationMessage notificationMessage = new NotificationMessage(message);
-        for (WsContext ctx : gameIDToCtxMap.get(gameID)) {
-            if (rootCtx == null || !ctx.sessionId().equals(rootCtx.sessionId())) {
-                ctx.send(notificationMessage);
-            }
+        Set<WsContext> recipients;
+        synchronized (lock) {
+            recipients = new HashSet<>(gameIDToCtxMap.getOrDefault(gameID, Set.of()));
         }
+        sendMessageToRecipients(rootCtx, notificationMessage, recipients);
     }
 
     public void sendLoadGameMessage(WsMessageContext rootCtx, Integer gameID, GameData gameData) {
@@ -63,8 +73,23 @@ public class ConnectionManager {
             rootCtx.send(updateMessage);
         }
         else {
-            for (WsContext ctx : gameIDToCtxMap.get(gameID)) {
-                ctx.send(updateMessage);
+            Set<WsContext> recipients;
+            synchronized (lock) {
+                recipients = new HashSet<>(gameIDToCtxMap.getOrDefault(gameID, Set.of()));
+            }
+            sendMessageToRecipients(rootCtx, updateMessage, recipients);
+        }
+    }
+
+    private void sendMessageToRecipients(WsContext rootCtx, ServerMessage serverMessage, Set<WsContext> recipients) {
+        for (WsContext ctx : recipients) {
+            if (rootCtx == null || !ctx.sessionId().equals(rootCtx.sessionId())) {
+                try {
+                    ctx.send(serverMessage);
+                } catch (RuntimeException ex) {
+                    logger.log(Level.SEVERE, "Unable to send to websocket: " + ctx.sessionId(), ex);
+                    removeConnection(ctx);
+                }
             }
         }
     }
