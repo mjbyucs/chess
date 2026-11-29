@@ -16,6 +16,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -27,12 +28,13 @@ public class ServerFacade extends Endpoint {
     private static final String DATABASE_ENDPOINT = "/db";
     private static final String WEBSOCKET_ENDPOINT = "/ws";
 
+    private final Object sessionLock = new Object();
     private final HttpClient client;
     private final WebSocketContainer container;
     private final Gson gson;
     private final String serverUrl;
     private ServerMessageListener messageListener;
-    private Logger logger = Logger.getLogger(ServerFacade.class.getName());
+    private final Logger logger = Logger.getLogger(ServerFacade.class.getName());
 
     private record GameCreatedData(int gameID) {}
     private record GameListResponse(GameList games) {}
@@ -52,7 +54,7 @@ public class ServerFacade extends Endpoint {
     }
 
     public void registerMessageHandler(ServerMessageListener messageListener) {
-        this.messageListener = messageListener;
+        this.messageListener = Objects.requireNonNull(messageListener);
     }
 
     public AuthData registerUser(UserData userData) throws ResponseException {
@@ -178,39 +180,85 @@ public class ServerFacade extends Endpoint {
 
     /****** The Websocket interaction ********/
 
-    private Session session = null;
+    private Session webSocketSession = null;
 
     public void connectToWebSocket() throws ResponseException {
-        try {
-            URI uri = URI.create(serverUrl.replace("http", "ws") + WEBSOCKET_ENDPOINT);
-            session = container.connectToServer(this, uri);
-        } catch (Exception ex) {
-            throw new ResponseException(
-                    ResponseException.Code.ServerError,
-                    "Unable to connect to the websocket server."
-            );
+        if (messageListener == null) {
+            throw new IllegalStateException("No listener registered.");
+        }
+        synchronized (sessionLock) {
+            if (webSocketSession == null || !webSocketSession.isOpen()) {
+                try {
+                    URI uri = URI.create(serverUrl.replace("http", "ws") + WEBSOCKET_ENDPOINT);
+                    webSocketSession = container.connectToServer(this, uri);
+                } catch (Exception ex) {
+                    throw new ResponseException(
+                            ResponseException.Code.ServerError,
+                            "Unable to connect to the websocket server."
+                    );
+                }
+            }
+        }
+    }
+
+    public void disconnectFromWebSocket() {
+        synchronized (sessionLock) {
+            if (webSocketSession != null) {
+                try {
+                    webSocketSession.close();
+                } catch (IOException ex) {
+                    logger.log(Level.SEVERE, "Error closing connection.", ex);
+                }
+                finally {
+                    webSocketSession = null;
+                }
+            }
         }
     }
 
     public void sendCommand(UserGameCommand command) throws ResponseException {
-        if (session == null) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                                         "Not successfully connected to the server.");
-        }
-        try {
-            session.getBasicRemote().sendText(gson.toJson(command));
-        } catch (IOException e) {
-            throw new ResponseException(ResponseException.Code.ServerError,
-                                        "Unable to send message to the websocket server."
-            );
+        synchronized (sessionLock) {
+            if (webSocketSession == null || !webSocketSession.isOpen()) {
+                throw new ResponseException(ResponseException.Code.ClientError, "Not connected to the server.");
+            }
+            try {
+                webSocketSession.getBasicRemote().sendText(gson.toJson(command));
+            } catch (IOException | IllegalStateException e) {
+                throw new ResponseException(ResponseException.Code.ServerError,
+                                            "Unable to send message to the websocket server."
+                );
+            }
         }
     }
 
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
-        this.session = session;
-        System.out.println("Session opened!!!");
-        session.addMessageHandler(String.class, this::handleRawMessage);
+        synchronized (sessionLock) {
+            this.webSocketSession = session;
+            session.addMessageHandler(String.class, this::handleRawMessage);
+        }
+        logger.log(Level.INFO, "Session opened.");
+    }
+
+    @Override
+    public void onClose(Session session, CloseReason closeReason) {
+        synchronized (sessionLock) {
+            if (webSocketSession != null && session.getId().equals(webSocketSession.getId())) {
+                webSocketSession = null;
+            }
+        }
+        logger.log(Level.INFO, "Session closed - " + closeReason.getReasonPhrase());
+    }
+
+    @Override
+    public void onError(Session session, Throwable thr) {
+        synchronized (sessionLock) {
+            if (webSocketSession != null && session.getId().equals(webSocketSession.getId())) {
+                webSocketSession = null;
+            }
+        }
+        logger.log(Level.INFO, "Session error - " + thr.getMessage());
+        messageListener.onMessage(new ErrorMessage("Server socket error. Disconnected from server."));
     }
 
     private void handleRawMessage(String json) {
