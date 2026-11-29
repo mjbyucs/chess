@@ -42,6 +42,12 @@ public class SessionState {
         setUserStatus(UserStatus.SIGNED_OUT);
     }
 
+    public void leaveGame() {
+        this.perspective = null;
+        this.gameData = null;
+        setUserStatus(UserStatus.SIGNED_IN);
+    }
+
     public GameData getGameData() {
         return gameData;
     }

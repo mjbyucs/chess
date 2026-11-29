@@ -114,9 +114,13 @@ public class SessionService {
     }
 
     public void leaveGame() throws ResponseException {
-        serverFacade.sendCommand(new LeaveCommand(sessionState.getAuthData().authToken(),
-                                sessionState.getGameData().gameID()));
-        serverFacade.disconnectFromWebSocket();
+        try {
+            serverFacade.sendCommand(new LeaveCommand(sessionState.getAuthData().authToken(),
+                    sessionState.getGameData().gameID()));
+        } finally {
+            serverFacade.disconnectFromWebSocket();
+            sessionState.leaveGame();
+        }
     }
 
     private void disconnectFromServer() {
