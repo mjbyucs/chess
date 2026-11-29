@@ -3,6 +3,7 @@ package client;
 import chess.ChessGame;
 import model.*;
 import websocket.commands.ConnectCommand;
+import websocket.commands.LeaveCommand;
 
 public class SessionService {
     private final SessionState sessionState;
@@ -56,6 +57,9 @@ public class SessionService {
                             "Logged out locally, but server logout failed.");
                 }
             }
+            finally {
+                disconnectFromServer();
+            }
         }
     }
 
@@ -100,9 +104,22 @@ public class SessionService {
     }
 
     private void watchGame(int localGameId, ChessGame.TeamColor perspective) throws ResponseException {
+        Integer serverGameId = sessionState.mapLocalGameIdToServerId(localGameId);
+        if (serverGameId == null) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Invalid local game ID");
+        }
         serverFacade.connectToWebSocket();
-        int serverGameId = sessionState.mapLocalGameIdToServerId(localGameId);
         sessionState.setPerspective(perspective);
         serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
+    }
+
+    public void leaveGame() throws ResponseException {
+        serverFacade.sendCommand(new LeaveCommand(sessionState.getAuthData().authToken(),
+                                sessionState.getGameData().gameID()));
+        serverFacade.disconnectFromWebSocket();
+    }
+
+    private void disconnectFromServer() {
+        serverFacade.disconnectFromWebSocket();
     }
 }

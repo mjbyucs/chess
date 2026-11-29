@@ -308,6 +308,11 @@ public class GameController {
                                             " Did you intend to leave the game?");
         }
         else {
+            try {
+                sessionService.leaveGame();
+            } catch (ResponseException ex) {
+                displayCommandError("Error leaving game.", ex);
+            }
         }
     }
 
