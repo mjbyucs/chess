@@ -21,6 +21,9 @@ public class ServerMessageHandler implements ServerMessageListener {
             case LOAD_GAME -> {
                 GameUpdateMessage update = (GameUpdateMessage) message;
                 sessionService.updateGameData(update.getGameData());
+                if (update.getGameData().game().isGameOver()) {
+                    sessionService.setGameOver();
+                }
                 System.out.println("Display the board [" + sessionService.getGameData().gameID() + "] " +
                         " perspective: " + sessionService.getPerspective() +
                         " local ID: " + sessionService.getLocalGameNumber());
