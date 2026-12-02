@@ -67,6 +67,11 @@ public class ConnectionManager {
         sendMessageToRecipients(rootCtx, notificationMessage, recipients);
     }
 
+    public void sendError(WsMessageContext rootCtx, String errorMessage) {
+        // we only send an error to the root client
+        sendMessageToRecipients(null, new ErrorMessage(errorMessage), Set.of(rootCtx));
+    }
+
     public void sendLoadGameMessage(WsMessageContext rootCtx, Integer gameID, GameData gameData) {
         GameUpdateMessage updateMessage = new GameUpdateMessage(gameData);
         if (rootCtx != null) {
@@ -82,6 +87,8 @@ public class ConnectionManager {
     }
 
     private void sendMessageToRecipients(WsContext rootCtx, ServerMessage serverMessage, Set<WsContext> recipients) {
+        logger.info("Message [" + serverMessage + "]; root: " + rootCtx +
+                            "; num recipients: " + recipients.size());
         for (WsContext ctx : recipients) {
             if (rootCtx == null || !ctx.sessionId().equals(rootCtx.sessionId())) {
                 try {
@@ -92,10 +99,5 @@ public class ConnectionManager {
                 }
             }
         }
-    }
-
-    public void sendError(WsMessageContext rootCtx, String errorMessage) {
-        // we only send an error to the root client
-        sendMessageToRecipients(null, new ErrorMessage(errorMessage), Set.of(rootCtx));
     }
 }
