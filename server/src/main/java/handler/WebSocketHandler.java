@@ -104,7 +104,7 @@ public class WebSocketHandler {
         }
         else {
             String color = playerColor.get().toString();
-            notificationMessage = username + " connected to the game as the " + color + "player.";
+            notificationMessage = username + " connected to the game as the " + color + " player.";
         }
         connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
         connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage);
