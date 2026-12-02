@@ -57,6 +57,10 @@ public class ChessGame {
         return color == TeamColor.WHITE ? TeamColor.BLACK : TeamColor.WHITE;
     }
 
+    public TeamColor getWhoseMove() {
+        return whoseMove;
+    }
+
     /**
      * Gets all valid moves for a piece at the given location.
      *
