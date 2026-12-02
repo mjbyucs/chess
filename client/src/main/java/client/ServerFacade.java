@@ -17,8 +17,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
 import java.util.Objects;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class ServerFacade extends Endpoint {
     public static final String DEFAULT_SERVER_URL = "http://localhost";
@@ -34,7 +32,6 @@ public class ServerFacade extends Endpoint {
     private final Gson gson;
     private final String serverUrl;
     private ServerMessageListener messageListener;
-    private final Logger logger = Logger.getLogger(ServerFacade.class.getName());
 
     private record GameCreatedData(int gameID) {}
     private record GameListResponse(GameList games) {}
@@ -209,7 +206,7 @@ public class ServerFacade extends Endpoint {
                 try {
                     webSocketSession.close();
                 } catch (IOException ex) {
-                    logger.log(Level.SEVERE, "Error closing connection.", ex);
+                    // The connection may already be closed; cleanup continues locally.
                 }
                 finally {
                     webSocketSession = null;
@@ -239,7 +236,6 @@ public class ServerFacade extends Endpoint {
             this.webSocketSession = session;
             session.addMessageHandler(String.class, this::handleRawMessage);
         }
-        logger.log(Level.INFO, "Session opened.");
     }
 
     @Override
@@ -249,7 +245,6 @@ public class ServerFacade extends Endpoint {
                 webSocketSession = null;
             }
         }
-        logger.log(Level.INFO, "Session closed - " + closeReason.getReasonPhrase());
     }
 
     @Override
@@ -259,7 +254,6 @@ public class ServerFacade extends Endpoint {
                 webSocketSession = null;
             }
         }
-        logger.log(Level.INFO, "Session error - " + thr.getMessage());
         messageListener.onMessage(new ErrorMessage("Server socket error. Disconnected from server."));
     }
 
@@ -284,7 +278,6 @@ public class ServerFacade extends Endpoint {
             };
             messageListener.onMessage(message);
         } catch (RuntimeException ex) {
-            logger.log(Level.SEVERE, "Error handling server message.", ex);
             messageListener.onMessage(new ErrorMessage("Error handling server message"));
         }
     }
