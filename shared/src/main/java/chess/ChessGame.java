@@ -29,7 +29,7 @@ public class ChessGame {
     }
 
     /**
-     * @return Which team's turn it is
+     * @return Which team's turn it is. May return null if the game is complete.
      */
     public TeamColor getTeamTurn() {
         return whoseMove;
@@ -320,8 +320,12 @@ public class ChessGame {
     }
 
     public boolean isGameOver() {
-        return colorResigned != null || isInCheckmate(TeamColor.WHITE) || isInCheckmate(TeamColor.BLACK)
-                || isInStalemate(TeamColor.WHITE) || isInStalemate(TeamColor.BLACK);
+        boolean retVal = colorResigned != null || isInCheckmate(TeamColor.WHITE) || isInCheckmate(TeamColor.BLACK)
+                         || isInStalemate(TeamColor.WHITE) || isInStalemate(TeamColor.BLACK);
+        if (retVal) {
+            whoseMove = null;
+        }
+        return retVal;
     }
 
     /**

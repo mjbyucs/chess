@@ -194,6 +194,9 @@ public class GameService {
                         if (playerColor.isEmpty()) {
                             throw new IllegalStateException("User isn't a player in this game.");
                         }
+                        if (gameData.game().isGameOver()) {
+                            throw new IllegalStateException("Game is over. No moves allowed.");
+                        }
                         if (!playerColor.get().equals(gameData.game().getTeamTurn())) {
                             throw new IllegalStateException("It isn't this user's turn.");
                         }

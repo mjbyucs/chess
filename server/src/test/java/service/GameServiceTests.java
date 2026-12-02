@@ -417,6 +417,19 @@ public class GameServiceTests {
         );
     }
 
+    @Test void makeMoveWhenGameIsOver() throws InvalidGameException, GameStateException, UnauthorizedException {
+        int gameID = createValidGameWithPlayer("white");
+        GameData gameData = gameService.getGame(gameID);
+        gameData.game().setColorResigned(ChessGame.TeamColor.WHITE);
+        ChessMove chessMove = new ChessMove(new ChessPosition(2, 3),
+                                             new ChessPosition(4, 3));
+        GameStateException ex = Assertions.assertThrows(
+                GameStateException.class,
+                () -> gameService.makeMove(authorizationRequest, gameID, chessMove)
+        );
+        Assertions.assertEquals("Game is over. No moves allowed.", ex.getErrorMessage());
+    }
+
     @Test
     void makeMoveNotPlayerTurn() {
         int gameID = createValidGameWithPlayer("black");
