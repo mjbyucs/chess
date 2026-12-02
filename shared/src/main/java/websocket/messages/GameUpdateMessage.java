@@ -13,4 +13,9 @@ public class GameUpdateMessage extends ServerMessage {
     public GameData getGameData() {
         return game;
     }
+
+    @Override
+    public String toString() {
+        return "GameUpdateMessage{game=" + game + "}";
+    }
 }

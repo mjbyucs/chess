@@ -11,5 +11,10 @@ public class ErrorMessage extends ServerMessage {
     public String getErrorMessage() {
         return errorMessage;
     }
+
+    @Override
+    public String toString() {
+        return "ErrorMessage{errorMessage=" + errorMessage + "}";
+    }
 }
 
