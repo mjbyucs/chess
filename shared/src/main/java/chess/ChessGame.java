@@ -361,4 +361,13 @@ public class ChessGame {
     public int hashCode() {
         return Objects.hash(gameBoard, gameMoveState, whoseMove, colorResigned);
     }
+
+    @Override
+    public String toString() {
+        return "ChessGame{" +
+                "whoseMove=" + whoseMove +
+                ", colorResigned=" + colorResigned +
+                ", gameBoard=" + gameBoard +
+                "}";
+    }
 }
