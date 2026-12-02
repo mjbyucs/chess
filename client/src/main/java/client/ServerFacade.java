@@ -187,17 +187,19 @@ public class ServerFacade extends Endpoint {
             throw new IllegalStateException("No listener registered.");
         }
         synchronized (sessionLock) {
-            if (webSocketSession == null || !webSocketSession.isOpen()) {
-                try {
-                    URI uri = URI.create(serverUrl.replace("http", "ws") + WEBSOCKET_ENDPOINT);
-                    webSocketSession = container.connectToServer(this, uri);
-                } catch (Exception ex) {
-                    throw new ResponseException(
-                            ResponseException.Code.ServerError,
-                            "Unable to connect to the websocket server."
-                    );
-                }
+            if (webSocketSession != null && webSocketSession.isOpen()) {
+                // session is already open
+                return;
             }
+        }
+        try {
+            URI uri = URI.create(serverUrl.replace("http", "ws") + WEBSOCKET_ENDPOINT);
+            webSocketSession = container.connectToServer(this, uri);
+        } catch (Exception ex) {
+            throw new ResponseException(
+                    ResponseException.Code.ServerError,
+                    "Unable to connect to the websocket server."
+            );
         }
     }
 
