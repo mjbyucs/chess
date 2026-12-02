@@ -204,6 +204,19 @@ public class GameServiceTests {
     }
 
     @Test
+    void leaveGameWhenGameOver() throws InvalidGameException, GameStateException, UnauthorizedException {
+        int gameID = createValidGameWithPlayer("black");
+        GameData gameData = gameService.getGame(gameID);
+        gameData.game().setColorResigned(ChessGame.TeamColor.BLACK);
+        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        Assertions.assertTrue(playerColor.isPresent());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor.get());
+        gameData = gameService.getGame(gameID);
+        // since the game is over, we don't remove the player from the game when leaving
+        Assertions.assertNotNull(gameData.blackUsername());
+    }
+
+    @Test
     void leaveGameNotPlaying()
             throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");

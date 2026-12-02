@@ -113,7 +113,8 @@ public class GameService {
         return validateUserAndGameTakeAction(authorizationRequest, gameID,
                 (username, gameData) -> {
             Optional<ChessGame.TeamColor> leavingColor = getUserColorFromGame(username, gameData);
-            if (leavingColor.isPresent()) {
+            // if the game is complete, leave the players in the game so we can see who it was that played
+            if (leavingColor.isPresent() && !gameData.game().isGameOver()) {
                 String whitePlayerName = gameData.whiteUsername();
                 String blackPlayerName = gameData.blackUsername();
                 if (ChessGame.TeamColor.WHITE.equals(leavingColor.get())) {
