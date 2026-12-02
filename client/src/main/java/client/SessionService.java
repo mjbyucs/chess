@@ -1,9 +1,12 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import model.*;
 import websocket.commands.ConnectCommand;
 import websocket.commands.LeaveCommand;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
 
 public class SessionService {
     private final SessionState sessionState;
@@ -24,6 +27,10 @@ public class SessionService {
 
     public void updateGameData(GameData gameData) {
         sessionState.setGameData(gameData);
+    }
+
+    public void setGameOver() {
+        sessionState.setUserStatus(UserStatus.GAME_COMPLETE);
     }
 
     public int getLocalGameNumber() { return sessionState.getLocalGameNumber(); }
@@ -113,10 +120,21 @@ public class SessionService {
         serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
     }
 
+    public void makeMove(ChessMove chessMove) throws ResponseException {
+        serverFacade.sendCommand(new MakeMoveCommand(sessionState.getAuthData().authToken(),
+                                                    sessionState.getGameData().gameID(), chessMove));
+    }
+
+    public void resignGame() throws ResponseException {
+            serverFacade.sendCommand(new ResignCommand(sessionState.getAuthData().authToken(),
+                                                        sessionState.getGameData().gameID()));
+            setGameOver();
+    }
+
     public void leaveGame() throws ResponseException {
         try {
             serverFacade.sendCommand(new LeaveCommand(sessionState.getAuthData().authToken(),
-                    sessionState.getGameData().gameID()));
+                                    sessionState.getGameData().gameID()));
         } finally {
             serverFacade.disconnectFromWebSocket();
             sessionState.leaveGame();
