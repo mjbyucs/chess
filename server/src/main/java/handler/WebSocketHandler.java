@@ -159,7 +159,7 @@ public class WebSocketHandler {
             connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(), moveResult.gameData());
             connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
                     username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
-                            " to " + displayPosition(moveCmd.getMove().getEndPosition()));
+                            "-" + displayPosition(moveCmd.getMove().getEndPosition()));
             if (moveResult.gameState() != GameService.GameState.IN_PROGRESS) {
                 connectionManager.broadcastNotification(null, moveCmd.getGameID(),
                                                         getGameStateMessage(moveResult.gameState(), username));
@@ -185,6 +185,6 @@ public class WebSocketHandler {
     }
 
     private String displayPosition(ChessPosition position) {
-        return "[" + position.getRow() + "," + position.getColumn() + "]";
+        return String.format("%c%d", ('a' + position.getRow() - 1), position.getRow());
     }
 }
