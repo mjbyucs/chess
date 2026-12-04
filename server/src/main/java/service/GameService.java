@@ -207,25 +207,30 @@ public class GameService {
                         }
                         gameDAO.updateGame(gameID, gameData.game());
 
-                        ChessGame.TeamColor opponentColor = playerColor.get() == ChessGame.TeamColor.WHITE ?
-                                ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
-                        ChessGame game = getGame(gameID).game();
-                        GameState gameState = GameState.IN_PROGRESS;
-                        if (game.isInCheckmate(opponentColor)) {
-                            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                                    GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
-                        } else if (game.isInCheck(opponentColor)) {
-                            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                                    GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
-                        } else if (game.isInStalemate(opponentColor)) {
-                            gameState = GameState.STALEMATE;
-                        } else if (game.getColorResigned() != null) {
-                            gameState = GameState.RESIGNED;
-                        }
-                        return new MoveResult(gameState, gameData);
+                        return getMoveResult(gameData, playerColor.get());
                     });
         } catch (IllegalStateException ex) {
             throw new GameStateException(ex.getMessage());
         }
+    }
+
+    @NotNull
+    private MoveResult getMoveResult(GameData gameData, ChessGame.TeamColor playerColor) {
+        ChessGame.TeamColor opponentColor = playerColor == ChessGame.TeamColor.WHITE ?
+                ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
+        ChessGame game = gameData.game();
+        GameState gameState = GameState.IN_PROGRESS;
+        if (game.isInCheckmate(opponentColor)) {
+            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                    GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
+        } else if (game.isInCheck(opponentColor)) {
+            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
+                    GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
+        } else if (game.isInStalemate(opponentColor)) {
+            gameState = GameState.STALEMATE;
+        } else if (game.getColorResigned() != null) {
+            gameState = GameState.RESIGNED;
+        }
+        return new MoveResult(gameState, gameData);
     }
 }
