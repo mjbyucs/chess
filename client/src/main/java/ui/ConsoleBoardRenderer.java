@@ -42,14 +42,17 @@ public class ConsoleBoardRenderer implements BoardRenderer {
             files = "hgfedcba".toCharArray();
             ranks = "12345678".toCharArray();
         }
+        String turn = chessGame.game().getWhoseMove() == null ? "" :
+                             "\tTurn: " + chessGame.game().getWhoseMove();
         // clear the board, move the cursor to the top, and produce the game ID
         rendering.append('\n')
-                .append(EscapeSequences.ERASE_SCREEN)
-                .append(EscapeSequences.moveCursorToLocation(1, 1))
+//                .append(EscapeSequences.ERASE_SCREEN)
+//                .append(EscapeSequences.moveCursorToLocation(1, 1))
                 .append(EscapeSequences.SET_BG_COLOR_BLACK)
                 .append(EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY)
                 .append("Game: ")
                 .append(gameId)
+                .append(turn)
                 .append(EscapeSequences.RESET_BG_COLOR)
                 .append(EscapeSequences.RESET_TEXT_COLOR)
                 .append('\n');
