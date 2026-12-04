@@ -17,6 +17,7 @@ import java.util.Scanner;
 public class ConsoleClientView implements ClientView {
     private final Scanner scanner;
     private final BoardRenderer boardRenderer;
+    private UserStatus lastStatus = UserStatus.SIGNED_OUT;
 
     public ConsoleClientView(Scanner scanner, BoardRenderer boardRenderer) {
         this.scanner = scanner;
@@ -55,14 +56,18 @@ public class ConsoleClientView implements ClientView {
             case GAME_COMPLETE -> "GAME OVER";
         };
         System.out.print("\n[" + promptStatus + "] >>> ");
+        lastStatus = userStatus;
     }
 
     private void displayOnPreviousLine(String message) {
-        String output = String.format("%s%s\r%s%s%s",
-                EscapeSequences.SAVE_CURSOR, EscapeSequences.CURSOR_UP_ONE,
-                EscapeSequences.ERASE_LINE, message,
-                EscapeSequences.RESTORE_CURSOR);
-        System.out.print(output);
+//        String output = String.format("%s%s\r%s%s%s",
+//                EscapeSequences.SAVE_CURSOR, EscapeSequences.CURSOR_UP_ONE,
+//                EscapeSequences.ERASE_LINE, message,
+//                EscapeSequences.RESTORE_CURSOR);
+//        System.out.print(output);
+        System.out.println();
+        System.out.println(message);
+        displayPrompt(lastStatus);
     }
 
     @Override
