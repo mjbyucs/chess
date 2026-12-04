@@ -187,7 +187,7 @@ public class ChessGame {
                                             colorToMove + "'s turn.");
         }
         if (!validMovesOnBoard(board, moveState, startPos).contains(move)) {
-            throw new InvalidMoveException("This move isn't legal with the current board state");
+            throw new InvalidMoveException("Requested move isn't legal");
         }
 
         executeMoveOnBoard(board, moveState, move, colorToMove);
