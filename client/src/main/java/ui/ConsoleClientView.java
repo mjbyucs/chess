@@ -18,6 +18,7 @@ public class ConsoleClientView implements ClientView {
     private final Scanner scanner;
     private final BoardRenderer boardRenderer;
     private UserStatus lastStatus = UserStatus.SIGNED_OUT;
+    private boolean promptJustDisplayed = false;
 
     public ConsoleClientView(Scanner scanner, BoardRenderer boardRenderer) {
         this.scanner = scanner;
@@ -49,19 +50,23 @@ public class ConsoleClientView implements ClientView {
         }
         //noinspection JavaPrintToLogpoint
         System.out.println(builder);
+        promptJustDisplayed = false;
     }
 
     @Override
     public void displayPrompt(UserStatus userStatus) {
-        String promptStatus = switch (userStatus) {
-            case PLAYING_GAME -> "PLAYING";
-            case OBSERVING_GAME -> "OBSERVING";
-            case SIGNED_IN -> "LOGGED IN";
-            case SIGNED_OUT -> "LOGGED OUT";
-            case GAME_COMPLETE -> "GAME OVER";
-        };
-        System.out.print("\n[" + promptStatus + "] >>> ");
-        lastStatus = userStatus;
+        if (!promptJustDisplayed || userStatus != lastStatus) {
+            String promptStatus = switch (userStatus) {
+                case PLAYING_GAME -> "PLAYING";
+                case OBSERVING_GAME -> "OBSERVING";
+                case SIGNED_IN -> "LOGGED IN";
+                case SIGNED_OUT -> "LOGGED OUT";
+                case GAME_COMPLETE -> "GAME OVER";
+            };
+            System.out.print("\n[" + promptStatus + "] >>> ");
+            promptJustDisplayed = true;
+            lastStatus = userStatus;
+        }
     }
 
     private void displayOnPreviousLine(String message) {
@@ -72,6 +77,7 @@ public class ConsoleClientView implements ClientView {
 //        System.out.print(output);
         System.out.println();
         System.out.println(message);
+        promptJustDisplayed = false;
         displayPrompt(lastStatus);
     }
 
@@ -107,6 +113,7 @@ public class ConsoleClientView implements ClientView {
             }
             boardRenderer.renderChessBoard(gameData, perspective, mapInternalGameIdToViewId(gameId),
                                             optionPosition, movePositions);
+            promptJustDisplayed = false;
         }
     }
 
@@ -114,6 +121,7 @@ public class ConsoleClientView implements ClientView {
     public void displayGameList(GameList games) {
         if (games.isEmpty()) {
             System.out.println("No games have been created yet.");
+            promptJustDisplayed = false;
         }
         else {
             for (int i = 0; i < games.size(); i++) {
@@ -125,6 +133,7 @@ public class ConsoleClientView implements ClientView {
                         playerName(gameItem.blackUsername()),
                         gameItem.status());
             }
+            promptJustDisplayed = false;
         }
     }
 
