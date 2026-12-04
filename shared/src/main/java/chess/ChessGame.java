@@ -317,6 +317,7 @@ public class ChessGame {
 
     public void setColorResigned(TeamColor colorResigned) {
         this.colorResigned = colorResigned;
+        this.whoseMove = null;
     }
 
     public boolean isGameOver() {

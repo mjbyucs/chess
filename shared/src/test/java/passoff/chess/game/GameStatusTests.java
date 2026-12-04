@@ -247,7 +247,9 @@ public class GameStatusTests {
         var game = new ChessGame();
         Assertions.assertFalse(game.isGameOver());
         Assertions.assertNull(game.getColorResigned());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getWhoseMove());
         game.setColorResigned(ChessGame.TeamColor.WHITE);
+        Assertions.assertNull(game.getWhoseMove());
         Assertions.assertTrue(game.isGameOver());
         Assertions.assertNotEquals(ChessGame.TeamColor.BLACK, game.getColorResigned());
         Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getColorResigned());
