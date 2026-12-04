@@ -185,6 +185,6 @@ public class WebSocketHandler {
     }
 
     private String displayPosition(ChessPosition position) {
-        return String.format("%c%d", ('a' + position.getRow() - 1), position.getRow());
+        return String.format("%c%d", ('a' + position.getColumn() - 1), position.getRow());
     }
 }
