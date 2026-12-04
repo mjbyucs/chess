@@ -27,7 +27,7 @@ public class ServerFacade extends Endpoint {
     private static final String WEBSOCKET_ENDPOINT = "/ws";
 
     private final Object sessionLock = new Object();
-    private Session webSocketSession = null;
+    private volatile Session webSocketSession = null;
     private final HttpClient client;
     private final WebSocketContainer container;
     private final Gson gson;
@@ -207,10 +207,11 @@ public class ServerFacade extends Endpoint {
                 } catch (IOException ex) {
                     // The connection may already be closed; cleanup continues locally.
                 }
-                finally {
-                    webSocketSession = null;
-                }
             }
+        }
+        // wait for close
+        while (webSocketSession != null) {
+            Thread.onSpinWait();
         }
     }
 

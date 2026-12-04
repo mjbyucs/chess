@@ -36,13 +36,8 @@ public class ServerMessageHandler implements ServerMessageListener {
             case NOTIFICATION -> {
                 NotificationMessage notification = (NotificationMessage) message;
                 clientView.displayMessage(notification.getMessage());
-                // OK I hate this but we need to refresh the game if the message was about someone joining or leaving
-                if (notification.getMessage().contains("the game as the")) {
-                    try {
-                        sessionService.refreshGamePlayers();
-                    } catch (ResponseException e) {
-                        logger.log(Level.SEVERE, "Error updating game list.", e);
-                    }
+                if (notification.getGameData() != null) {
+                    sessionService.updateGameData(notification.getGameData());
                 }
             }
             case ERROR -> {
