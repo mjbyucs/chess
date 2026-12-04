@@ -57,8 +57,7 @@ public class ConsoleBoardRenderer implements BoardRenderer {
             files = "hgfedcba".toCharArray();
             ranks = "12345678".toCharArray();
         }
-        String turn = chessGame.game().getWhoseMove() == null ? "" :
-                             "\tTurn: " + chessGame.game().getWhoseMove();
+        String turn = "\tTurn: " + (chessGame.game().getWhoseMove() == null ? "none" : chessGame.game().getWhoseMove());
         // clear the board, move the cursor to the top, and produce the game ID
         rendering.append('\n')
 //                .append(EscapeSequences.ERASE_SCREEN)
