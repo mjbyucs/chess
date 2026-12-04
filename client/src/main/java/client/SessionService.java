@@ -144,4 +144,18 @@ public class SessionService {
     private void disconnectFromServer() {
         serverFacade.disconnectFromWebSocket();
     }
+
+    /**
+     * Package protected method.
+     * We received a message about a player joining or leaving the game
+     * so we need to update the player names in our local game state.
+     */
+    void refreshGamePlayers() throws ResponseException {
+        listGames();
+        GameData gameData = sessionState.getGameData();
+        GameListEntry gameEntry = sessionState.getGameEntryByServerId(gameData.gameID());
+        GameData updatedGameData = new GameData(gameEntry.gameID(), gameEntry.whiteUsername(),
+                                         gameEntry.blackUsername(), gameEntry.gameName(), gameData.game());
+        sessionState.setGameData(updatedGameData);
+    }
 }
