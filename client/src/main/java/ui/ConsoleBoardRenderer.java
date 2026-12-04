@@ -23,16 +23,6 @@ public class ConsoleBoardRenderer implements BoardRenderer {
     private static final String BLACK_PIECE_COLOR = EscapeSequences.SET_TEXT_COLOR + "4m";
     private static final String LABEL_COLOR = EscapeSequences.SET_TEXT_COLOR_GREEN;
     private static final String PLAYER_NAME_COLOR = EscapeSequences.SET_TEXT_COLOR_WHITE;
-    // these colors are for a green and beige board
-//    private static final String BORDER_BG_COLOR = EscapeSequences.SET_BG_COLOR_DARK_GREEN;
-//    private static final String BORDER_FG_COLOR = EscapeSequences.SET_TEXT_COLOR + "22m";
-//    private static final String LIGHT_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "187m";
-//    private static final String DARK_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "65m";
-//    private static final String SELECTED_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "33m";
-//    private static final String LIGHT_HIGHLIGHT_COLOR = EscapeSequences.SET_BG_COLOR + "220m"; // light green
-//    private static final String DARK_HIGHLIGHT_COLOR = EscapeSequences.SET_BG_COLOR + "136m";  // dark teal-green
-//    private static final String LABEL_COLOR = EscapeSequences.SET_TEXT_COLOR_RED;
-//    private static final String PLAYER_NAME_COLOR = EscapeSequences.SET_TEXT_COLOR_WHITE;
 
     @Override
     public void renderChessBoard(GameData chessGame, ChessGame.TeamColor perspective, int gameId,

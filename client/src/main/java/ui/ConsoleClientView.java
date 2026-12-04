@@ -70,11 +70,6 @@ public class ConsoleClientView implements ClientView {
     }
 
     private void displayOnPreviousLine(String message) {
-//        String output = String.format("%s%s\r%s%s%s",
-//                EscapeSequences.SAVE_CURSOR, EscapeSequences.CURSOR_UP_ONE,
-//                EscapeSequences.ERASE_LINE, message,
-//                EscapeSequences.RESTORE_CURSOR);
-//        System.out.print(output);
         System.out.println();
         System.out.println(message);
         promptJustDisplayed = false;
