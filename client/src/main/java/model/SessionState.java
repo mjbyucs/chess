@@ -54,6 +54,9 @@ public class SessionState {
 
     public void setGameData(GameData gameData) {
         this.gameData = gameData;
+        if (gameData.game().isGameOver()) {
+            setUserStatus(UserStatus.GAME_COMPLETE);
+        }
     }
 
     public void setPerspective(ChessGame.TeamColor perspective) {
