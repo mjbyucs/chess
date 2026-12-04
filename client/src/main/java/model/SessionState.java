@@ -15,7 +15,7 @@ public class SessionState {
     }
 
     public boolean isUserLoggedIn() {
-        return userStatus == UserStatus.SIGNED_IN;
+        return userStatus != UserStatus.SIGNED_OUT;
     }
 
     public UserStatus getUserStatus() {
