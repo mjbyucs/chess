@@ -3,6 +3,7 @@ package handler;
 import chess.ChessGame;
 import chess.ChessPosition;
 import com.google.gson.*;
+import model.GameData;
 import model.MoveResult;
 import model.PlayerStateChangeResult;
 import service.GameStateException;
@@ -107,10 +108,10 @@ public class WebSocketHandler {
             String color = playerColor.get().toString();
             notificationMessage = username + " connected to the game as the " + color + " player.";
         }
+        GameData gameData = gameService.getGame(authRequest, connectCmd.getGameID());
         connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
-        connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage, null);
-        connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(),
-                                                gameService.getGame(authRequest, connectCmd.getGameID()));
+        connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage, gameData);
+        connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(), gameData);
     }
 
     private void leave(WsMessageContext ctx, JsonObject jsonObject)
