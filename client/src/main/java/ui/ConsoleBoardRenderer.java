@@ -11,8 +11,9 @@ import java.util.Scanner;
 
 public class ConsoleBoardRenderer implements BoardRenderer {
     // these colors are for a black and white board
-    private static final String BORDER_BG_COLOR = EscapeSequences.SET_BG_COLOR_DARK_GREY;
+    private static final String BORDER_BG_COLOR = EscapeSequences.SET_BG_COLOR + "238m";
     private static final String BORDER_FG_COLOR = EscapeSequences.SET_TEXT_COLOR + "22m";
+    private static final String GAME_TURN_COLOR = EscapeSequences.SET_TEXT_COLOR + "12m";
     private static final String LIGHT_SQ_COLOR = EscapeSequences.SET_BG_COLOR_WHITE;
     private static final String DARK_SQ_COLOR = EscapeSequences.SET_BG_COLOR_BLACK;
     private static final String SELECTED_SQ_COLOR = EscapeSequences.SET_BG_COLOR + "213m";
@@ -63,7 +64,8 @@ public class ConsoleBoardRenderer implements BoardRenderer {
 //                .append(EscapeSequences.ERASE_SCREEN)
 //                .append(EscapeSequences.moveCursorToLocation(1, 1))
                 .append(EscapeSequences.SET_BG_COLOR_BLACK)
-                .append(EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY)
+                .append("   ")
+                .append(GAME_TURN_COLOR)
                 .append("Game: ")
                 .append(gameId)
                 .append(turn)
