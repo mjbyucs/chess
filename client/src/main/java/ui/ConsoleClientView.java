@@ -107,11 +107,12 @@ public class ConsoleClientView implements ClientView {
         else {
             for (int i = 0; i < games.size(); i++) {
                 GameListEntry gameItem = games.get(i);
-                System.out.printf("  %2d. %-20s\t\tWhite: %s\t\tBlack: %s\n",
+                System.out.printf("  %2d. %-20sWhite: %-16sBlack: %-16s%s\n",
                         mapInternalGameIdToViewId(i),
                         gameItem.gameName(),
                         playerName(gameItem.whiteUsername()),
-                        playerName(gameItem.blackUsername()));
+                        playerName(gameItem.blackUsername()),
+                        gameItem.status());
             }
         }
     }

@@ -17,9 +17,9 @@ public class SessionStateTests {
         String username = "A user";
         authData = new AuthData("A token", username);
         gameList = new GameList();
-        gameList.add(new GameListEntry(1001, null, null, "First"));
-        gameList.add(new GameListEntry(1002, "White", "Black", "Second"));
-        gameList.add(new GameListEntry(1003, null, username, "Third"));
+        gameList.add(new GameListEntry(1001, null, null, "First", "In progress"));
+        gameList.add(new GameListEntry(1002, "White", "Black", "Second", "Black wins"));
+        gameList.add(new GameListEntry(1003, null, username, "Third", "In progress"));
     }
 
     @BeforeEach
