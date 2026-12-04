@@ -64,10 +64,10 @@ public class GameHandler {
                 status = gameData.game().getColorResigned() + " resigned";
             }
             else if (gameData.game().isInCheckmate(ChessGame.TeamColor.WHITE)) {
-                status = "Black wins";
+                status = "BLACK wins";
             }
             else if (gameData.game().isInCheckmate(ChessGame.TeamColor.BLACK)) {
-                status = "White wins";
+                status = "WHITE wins";
             }
             else {
                 status = "Stalemate";
