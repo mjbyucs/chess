@@ -1,17 +1,24 @@
 package ui;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
+import controller.MenuItem;
 import model.GameData;
 import model.GameList;
 import model.GameListEntry;
+import model.UserStatus;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Scanner;
 
 public class ConsoleClientView implements ClientView {
-    private static final String QUIT_HELP_COMMANDS = formatCommand("quit", "playing chess") +
-                                                     formatCommand("help", "with possible commands");
     private final Scanner scanner;
     private final BoardRenderer boardRenderer;
+    private UserStatus lastStatus = UserStatus.SIGNED_OUT;
+    private boolean promptJustDisplayed = false;
 
     public ConsoleClientView(Scanner scanner, BoardRenderer boardRenderer) {
         this.scanner = scanner;
@@ -24,61 +31,89 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
-    public void displayPreLoginPrompt() {
-        System.out.print("[LOGGED OUT] >>> ");
-    }
-
-    @Override
-    public void displayPostLoginPrompt() {
-        System.out.print("[LOGGED IN] >>> ");
-    }
-
-    @Override
     public String getUserRequest() {
         return scanner.hasNextLine() ? scanner.nextLine() : null;
     }
 
     @Override
-    public void displayPreLoginHelp() {
-        System.out.println(
-                formatCommand("register <USERNAME> <PASSWORD> <EMAIL>", "to create an account") +
-                formatCommand("login <USERNAME> <PASSWORD>", "to play chess") +
-                QUIT_HELP_COMMANDS
-        );
+    public void setCurrentUserStatus(UserStatus status) {
+        lastStatus = status;
     }
 
     @Override
-    public void displayPostLoginHelp() {
-        System.out.println(
-                formatCommand("create <NAME>", "a game") +
-                formatCommand("list", "games") +
-                formatCommand("join <ID> [WHITE|BLACK]", "a game") +
-                formatCommand("observe <ID>", "a game") +
-                formatCommand("logout", "when you are done") +
-                QUIT_HELP_COMMANDS
-        );
-
+    public void displayMenu(List<MenuItem> menuItems) {
+        StringBuilder builder = new StringBuilder();
+        for (var menuItem : menuItems) {
+            builder.append(String.format("  %s%s%s - %s\n",
+                    EscapeSequences.SET_TEXT_COLOR_GREEN, menuItem.cmd(),
+                    EscapeSequences.RESET_TEXT_COLOR, menuItem.description()));
+        }
+        //noinspection JavaPrintToLogpoint
+        System.out.println(builder);
+        promptJustDisplayed = false;
     }
 
-    private static String formatCommand(String cmd, String description) {
-        return String.format("  %s%s%s - %s\n", EscapeSequences.SET_TEXT_COLOR_GREEN, cmd,
-                                                EscapeSequences.RESET_TEXT_COLOR, description);
+    @Override
+    public void displayPrompt(UserStatus userStatus) {
+        if (!promptJustDisplayed || userStatus != lastStatus) {
+            String promptStatus = switch (userStatus) {
+                case PLAYING_GAME -> "PLAYING";
+                case OBSERVING_GAME -> "OBSERVING";
+                case SIGNED_IN -> "LOGGED IN";
+                case SIGNED_OUT -> "LOGGED OUT";
+                case GAME_COMPLETE -> "GAME OVER";
+            };
+            System.out.print("\n[" + promptStatus + "] >>> ");
+            promptJustDisplayed = true;
+            lastStatus = userStatus;
+        }
+    }
+
+    private void displayOnPreviousLine(String message) {
+//        String output = String.format("%s%s\r%s%s%s",
+//                EscapeSequences.SAVE_CURSOR, EscapeSequences.CURSOR_UP_ONE,
+//                EscapeSequences.ERASE_LINE, message,
+//                EscapeSequences.RESTORE_CURSOR);
+//        System.out.print(output);
+        System.out.println();
+        System.out.println(message);
+        promptJustDisplayed = false;
+        displayPrompt(lastStatus);
     }
 
     @Override
     public void displayMessage(String message) {
-        System.out.println(message);
+        displayOnPreviousLine(message);
     }
 
     @Override
     public void displayErrorMessage(String message) {
-        System.out.printf("%s%s%s\n", EscapeSequences.SET_TEXT_COLOR_RED, message, EscapeSequences.RESET_TEXT_COLOR);
+        displayOnPreviousLine(String.format("%s%s%s", EscapeSequences.SET_TEXT_COLOR_RED,
+                                            message, EscapeSequences.RESET_TEXT_COLOR));
     }
 
     @Override
     public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId) {
+        displayChessBoard(gameData, perspective, gameId, null);
+    }
+
+    @Override
+    public void displayChessBoard(GameData gameData, ChessGame.TeamColor perspective, int gameId,
+                                  ChessPosition optionPosition) {
         if (gameData != null && perspective != null) {
-            boardRenderer.renderChessBoard(gameData, perspective, gameId);
+            List<ChessPosition> movePositions = new ArrayList<>();
+            if (optionPosition != null) {
+                Collection<ChessMove> moves = gameData.game().validMoves(optionPosition);
+                if (moves == null) {
+                    throw new IllegalArgumentException("Position does not produce valid moves.");
+                }
+                for (var move : gameData.game().validMoves(optionPosition)) {
+                    movePositions.add(move.getEndPosition());
+                }
+            }
+            boardRenderer.renderChessBoard(gameData, perspective, mapInternalGameIdToViewId(gameId),
+                                            optionPosition, movePositions);
+            promptJustDisplayed = false;
         }
     }
 
@@ -86,16 +121,19 @@ public class ConsoleClientView implements ClientView {
     public void displayGameList(GameList games) {
         if (games.isEmpty()) {
             System.out.println("No games have been created yet.");
+            promptJustDisplayed = false;
         }
         else {
             for (int i = 0; i < games.size(); i++) {
                 GameListEntry gameItem = games.get(i);
-                System.out.printf("  %2d. %s\t\tWhite: %s\t\tBlack: %s\n",
+                System.out.printf("  %2d. %-20sWhite: %-16sBlack: %-16s%s\n",
                         mapInternalGameIdToViewId(i),
                         gameItem.gameName(),
                         playerName(gameItem.whiteUsername()),
-                        playerName(gameItem.blackUsername()));
+                        playerName(gameItem.blackUsername()),
+                        gameItem.status());
             }
+            promptJustDisplayed = false;
         }
     }
 

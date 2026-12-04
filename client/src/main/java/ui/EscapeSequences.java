@@ -11,6 +11,10 @@ public class EscapeSequences {
 
     public static final String ERASE_SCREEN = UNICODE_ESCAPE + "[H" + UNICODE_ESCAPE + "[2J";
     public static final String ERASE_LINE = UNICODE_ESCAPE + "[2K";
+    public static final String ERASE_TO_EOL = UNICODE_ESCAPE + "[K";
+    public static final String SAVE_CURSOR = UNICODE_ESCAPE + "[s";
+    public static final String RESTORE_CURSOR = UNICODE_ESCAPE + "[u";
+    public static final String CURSOR_UP_ONE = UNICODE_ESCAPE + "[1A";
 
     public static final String SET_TEXT_BOLD = UNICODE_ESCAPE + "[1m";
     public static final String SET_TEXT_FAINT = UNICODE_ESCAPE + "[2m";

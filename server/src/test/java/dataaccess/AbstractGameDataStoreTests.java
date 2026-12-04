@@ -21,7 +21,7 @@ abstract public class AbstractGameDataStoreTests {
     protected abstract void tearDownDAOs();
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws AlreadyTakenException {
         userDAO = createUserDAO();
         userDAO.addUserData(new UserData(DEFAULT_USER_NAME, "", ""));
         gameDAO = createGameDAO();
@@ -82,7 +82,22 @@ abstract public class AbstractGameDataStoreTests {
         Assertions.assertEquals(DEFAULT_USER_NAME + "Black", gameData.blackUsername());
     }
 
+
     @Test
+    void removePlayer() throws AlreadyTakenException {
+        userDAO.addUserData(new UserData(DEFAULT_USER_NAME + "White", "", ""));
+        int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
+        gameDAO.updatePlayerNames(gameId, DEFAULT_USER_NAME+"White", null);
+        GameData gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertEquals(DEFAULT_USER_NAME + "White", gameData.whiteUsername());
+        Assertions.assertNull(gameData.blackUsername());
+        gameDAO.updatePlayerNames(gameId, null, null);
+        gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertNull(gameData.whiteUsername());
+        Assertions.assertNull(gameData.blackUsername());
+    }
+
+        @Test
     void updatePlayerNamesWithMissingPlayer() throws AlreadyTakenException {
         int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
         Assertions.assertThrows(
@@ -90,6 +105,18 @@ abstract public class AbstractGameDataStoreTests {
                 () -> gameDAO.updatePlayerNames(gameId, null, "No one")
         );
     }
+
+    @Test
+    void updateGameState() throws AlreadyTakenException {
+        int gameId = gameDAO.addGame(DEFAULT_GAME_NAME, new ChessGame());
+        GameData gameData = gameDAO.getGameByID(gameId);
+        Assertions.assertNotNull(gameData);
+        Assertions.assertFalse(gameData.game().isGameOver());
+        gameData.game().setColorResigned(ChessGame.TeamColor.WHITE);
+        gameDAO.updateGame(gameId, gameData.game());
+        GameData retrievedGameData = gameDAO.getGameByID(gameId);
+        Assertions.assertTrue(retrievedGameData.game().isGameOver());
+}
 
     @Test
     void gameDeletion() throws AlreadyTakenException {

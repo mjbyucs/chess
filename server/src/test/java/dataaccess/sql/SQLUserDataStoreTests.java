@@ -1,9 +1,6 @@
 package dataaccess.sql;
 
-import dataaccess.AbstractUserDataStoreTests;
-import dataaccess.DataAccessException;
-import dataaccess.DatabaseManager;
-import dataaccess.UserDAO;
+import dataaccess.*;
 import model.UserData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -13,12 +10,12 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
 
     private static final String DEFAULT_USER_NAME = "bob";
     private SQLUserDataStore userDataStore;
-    private SQLTestHelper sqlTestHelper;
+    private TestSQLHelper sqlTestHelper;
     private final UserData defaultUser = new UserData(DEFAULT_USER_NAME, "marley", "peace@gmail.com");
 
     @Override
     protected UserDAO createUserDAO() {
-        sqlTestHelper = new SQLTestHelper();
+        sqlTestHelper = new TestSQLHelper();
         DatabaseManager.createDatabase();
         userDataStore = new SQLUserDataStore(sqlTestHelper::getConnection);
         return userDataStore;
@@ -32,7 +29,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
 
 
     @Test
-    void sqlExceptionOnAddUser() {
+    void sqlExceptionOnAddUser() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -43,7 +40,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnGetUserData() {
+    void sqlExceptionOnGetUserData() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -54,7 +51,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnGetIdForUsername() {
+    void sqlExceptionOnGetIdForUsername() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();
@@ -65,7 +62,7 @@ public class SQLUserDataStoreTests extends AbstractUserDataStoreTests {
     }
 
     @Test
-    void sqlExceptionOnDeleteUserData() {
+    void sqlExceptionOnDeleteUserData() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         sqlTestHelper.enableConnectionFailures();

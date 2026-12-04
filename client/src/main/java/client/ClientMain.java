@@ -13,11 +13,14 @@ public class ClientMain {
         System.out.println("♕ CS240 Chess Client");
 
         int defaultPort = 8080;
-        if (args.length == 3 && "--port".equals(args[1])) {
-            defaultPort = Integer.parseInt(args[2]);
+        if (args.length == 2 && "--port".equals(args[0])) {
+            defaultPort = Integer.parseInt(args[1]);
         }
-        SessionService sessionService = new SessionService(new SessionState(), new ServerFacade(defaultPort));
+        ServerFacade serverFacade = new ServerFacade(defaultPort);
+        SessionService sessionService = new SessionService(new SessionState(), serverFacade);
         ClientView clientView = new ConsoleClientView(new Scanner(System.in), new ConsoleBoardRenderer());
+        ServerMessageHandler serverMessageHandler = new ServerMessageHandler(sessionService, clientView);
+        serverFacade.registerMessageHandler(serverMessageHandler);
         GameController gameController = new GameController(clientView, sessionService);
         gameController.runGame();
     }

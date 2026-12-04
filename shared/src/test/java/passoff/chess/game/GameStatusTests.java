@@ -1,10 +1,14 @@
 package passoff.chess.game;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
+import chess.InvalidMoveException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import passoff.chess.TestUtilities;
+
 
 public class GameStatusTests {
     static final String INCORRECT_BLACK_CHECK = "Black is not in check but isInCheck returned true";
@@ -168,6 +172,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInCheckmate(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECKMATE);
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_CHECKMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
 
@@ -190,6 +195,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInCheckmate(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECKMATE);
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_CHECKMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
 
@@ -211,6 +217,7 @@ public class GameStatusTests {
 
         Assertions.assertTrue(game.isInStalemate(ChessGame.TeamColor.WHITE), MISSING_WHITE_STALEMATE);
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
+        Assertions.assertTrue(game.isGameOver());
     }
 
     @Test
@@ -231,5 +238,42 @@ public class GameStatusTests {
 
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_STALEMATE);
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
+        Assertions.assertTrue(game.isGameOver());
+    }
+
+    @Test
+    @DisplayName("Game Over Due to Resignation")
+    public void resignationEndsGame() {
+        var game = new ChessGame();
+        Assertions.assertFalse(game.isGameOver());
+        Assertions.assertNull(game.getColorResigned());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getWhoseMove());
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        Assertions.assertNull(game.getWhoseMove());
+        Assertions.assertTrue(game.isGameOver());
+        Assertions.assertNotEquals(ChessGame.TeamColor.BLACK, game.getColorResigned());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, game.getColorResigned());
+    }
+
+    @Test
+    @DisplayName("No Valid Moves when Game is Over")
+    public void noValidMovesAfterGameOver() {
+        var game = new ChessGame();
+        var pos = new ChessPosition(2, 1);
+        Assertions.assertNotNull(game.validMoves(pos));
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        Assertions.assertNull(game.validMoves(pos));
+    }
+
+    @Test
+    @DisplayName("No Valid Moves when Game is Over")
+    public void noMovesAfterGameOver() {
+        var game = new ChessGame();
+        game.setColorResigned(ChessGame.TeamColor.WHITE);
+        var move = new ChessMove(new ChessPosition(2, 1), new ChessPosition(3, 1));
+        Assertions.assertThrows(
+                InvalidMoveException.class,
+                () -> game.makeMove(move)
+        );
     }
 }

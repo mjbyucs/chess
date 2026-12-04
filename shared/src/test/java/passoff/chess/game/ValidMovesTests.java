@@ -164,6 +164,19 @@ public class ValidMovesTests {
         assertMoves(game, validMoves, position);
     }
 
+    @Test
+    @DisplayName("No Valid Moves when Game is Over")
+    public void noValidMovesAfterGameOver() {
+        var game = new ChessGame();
+        game.setBoard(TestUtilities.defaultBoard());
+        game.setTeamTurn(ChessGame.TeamColor.BLACK);
+        game.setColorResigned(ChessGame.TeamColor.BLACK);
+
+        // same test as previous but BLACK has resigned
+        ChessPosition position = new ChessPosition(2, 5);
+        Assertions.assertNull(game.validMoves(position));
+    }
+
     private static void assertMoves(ChessGame game, List<ChessMove> validMoves, ChessPosition position) {
         var generatedMoves = game.validMoves(position);
         var actualMoves = new ArrayList<>(generatedMoves);

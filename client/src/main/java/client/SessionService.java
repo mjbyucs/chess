@@ -1,7 +1,14 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import model.*;
+import websocket.commands.ConnectCommand;
+import websocket.commands.LeaveCommand;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
+
+import java.util.Set;
 
 public class SessionService {
     private final SessionState sessionState;
@@ -12,12 +19,20 @@ public class SessionService {
         this.serverFacade = serverFacade;
     }
 
-    public boolean isUserLoggedIn() {
-        return sessionState.isUserLoggedIn();
+    public UserStatus getUserStatus() {
+        return sessionState.getUserStatus();
     }
 
     public GameData getGameData() {
         return sessionState.getGameData();
+    }
+
+    public void updateGameData(GameData gameData) {
+        sessionState.setGameData(gameData);
+    }
+
+    public void setGameOver() {
+        sessionState.setUserStatus(UserStatus.GAME_COMPLETE);
     }
 
     public int getLocalGameNumber() { return sessionState.getLocalGameNumber(); }
@@ -34,14 +49,21 @@ public class SessionService {
     public void loginUser(String username, String password) throws ResponseException {
         AuthData authData = serverFacade.loginUser(new UserData(username, password, ""));
         sessionState.signIn(authData);
+        listGames();            // seed the list of games
     }
 
     public void logoutUser() throws ResponseException {
         if (sessionState.isUserLoggedIn()) {
             AuthData authData = sessionState.getAuthData();
-            // ensure we are signed out locally regardless
-            sessionState.signOut();
             try {
+                if (Set.of(UserStatus.PLAYING_GAME, UserStatus.OBSERVING_GAME).contains(sessionState.getUserStatus())) {
+                    leaveGame();
+                    // ugly but pause just long enough to get the leave processed before logging out (hopefully)
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }                }
                 serverFacade.logoutUser(authData);
             }
             catch (ResponseException ex) {
@@ -49,6 +71,10 @@ public class SessionService {
                     throw new ResponseException(ResponseException.Code.ServerError,
                             "Logged out locally, but server logout failed.");
                 }
+            }
+            finally {
+                disconnectFromServer();
+                sessionState.signOut();
             }
         }
     }
@@ -82,30 +108,54 @@ public class SessionService {
                 int serverGameId = gameListEntry.gameID();
                 serverFacade.joinGame(sessionState.getAuthData(), playerColor, serverGameId);
                 listGames();        // update the list since I've now registered
-                gameListEntry = sessionState.getGameEntryByServerId(serverGameId);
             }
         }
-        watchGame(gameListEntry, requestedColor);
+        watchGame(gameId, requestedColor);
+        sessionState.setUserStatus(UserStatus.PLAYING_GAME);
     }
 
     public void observeGame(int gameId) throws ResponseException {
-        GameListEntry gameListEntry = sessionState.getGameEntryByInternalId(gameId);
-        watchGame(gameListEntry, ChessGame.TeamColor.WHITE);
+        watchGame(gameId, ChessGame.TeamColor.WHITE);
+        sessionState.setUserStatus(UserStatus.OBSERVING_GAME);
     }
 
-    private void watchGame(GameListEntry gameListEntry, ChessGame.TeamColor perspective) throws ResponseException {
-        // This method will be set up to watch for updates to the chess board for the given game
-        // for now we fake it by creating an empty board and registering it with the session state
-        if (gameListEntry != null) {
-            sessionState.registerGameIdAndPerspective(gameListEntry.gameID(), perspective);
-            sessionState.setGameData(new GameData(gameListEntry.gameID(),
-                                                    gameListEntry.whiteUsername(),
-                                                    gameListEntry.blackUsername(),
-                                                    gameListEntry.gameName(),
-                                                    new ChessGame()));
+    private void watchGame(int localGameId, ChessGame.TeamColor perspective) throws ResponseException {
+        Integer serverGameId = sessionState.mapLocalGameIdToServerId(localGameId);
+        if (serverGameId == null) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Invalid local game ID");
         }
-        else {
-            throw new ResponseException(400, "Invalid game ID.");
+        serverFacade.connectToWebSocket();
+        sessionState.setPerspective(perspective);
+        try {
+            serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
+        } catch (ResponseException ex) {
+            sessionState.setPerspective(null);
+            serverFacade.disconnectFromWebSocket();
+            throw ex;
         }
+    }
+
+    public void makeMove(ChessMove chessMove) throws ResponseException {
+        serverFacade.sendCommand(new MakeMoveCommand(sessionState.getAuthData().authToken(),
+                                                    sessionState.getGameData().gameID(), chessMove));
+    }
+
+    public void resignGame() throws ResponseException {
+            serverFacade.sendCommand(new ResignCommand(sessionState.getAuthData().authToken(),
+                                                        sessionState.getGameData().gameID()));
+    }
+
+    public void leaveGame() throws ResponseException {
+        try {
+            serverFacade.sendCommand(new LeaveCommand(sessionState.getAuthData().authToken(),
+                                    sessionState.getGameData().gameID()));
+        } finally {
+            serverFacade.disconnectFromWebSocket();
+            sessionState.leaveGame();
+        }
+    }
+
+    private void disconnectFromServer() {
+        serverFacade.disconnectFromWebSocket();
     }
 }

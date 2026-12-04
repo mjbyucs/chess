@@ -1,5 +1,6 @@
 package handler;
 
+import chess.ChessGame;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
@@ -57,7 +58,23 @@ public class GameHandler {
     }
 
     private GameListEntry translateGameData(GameData gameData) {
-        return new GameListEntry(gameData.gameID(), gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName());
+        String status = "In progress";
+        if (gameData.game().isGameOver()) {
+            if (gameData.game().getColorResigned() != null) {
+                status = gameData.game().getColorResigned() + " resigned";
+            }
+            else if (gameData.game().isInCheckmate(ChessGame.TeamColor.WHITE)) {
+                status = "BLACK wins";
+            }
+            else if (gameData.game().isInCheckmate(ChessGame.TeamColor.BLACK)) {
+                status = "WHITE wins";
+            }
+            else {
+                status = "Stalemate";
+            }
+        }
+        return new GameListEntry(gameData.gameID(), gameData.whiteUsername(), gameData.blackUsername(),
+                gameData.gameName(), status);
     }
 
     private void sendJsonResults(Context context, Object value) {

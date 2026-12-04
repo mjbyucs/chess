@@ -36,7 +36,7 @@ public class MemoryGameDataStore implements GameDAO {
     }
 
     @Override
-    public GameData getGameByName(String gameName) {
+    public GameData getGameByName(@NotNull String gameName) {
         Integer gameID = nameToIDMap.get(gameName);
         return gameID != null ? gameDataStore.get(gameID) : null;
     }
@@ -58,6 +58,14 @@ public class MemoryGameDataStore implements GameDAO {
         GameData updatedData = new GameData(gameData.gameID(), whitePlayerName, blackPlayerName,
                                             gameData.gameName(), gameData.game());
         gameDataStore.put(gameID, updatedData);
+    }
+
+    @Override
+    public void updateGame(int gameID, @NotNull ChessGame chessGame) {
+        GameData gameData = gameDataStore.get(gameID);
+        GameData newGameData = new GameData(gameID, gameData.whiteUsername(),
+                gameData.blackUsername(), gameData.gameName(), chessGame);
+        gameDataStore.put(gameID, newGameData);
     }
 
     @Override

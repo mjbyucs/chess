@@ -3,27 +3,26 @@ package model;
 import chess.ChessGame;
 
 public class SessionState {
-    public enum UserStatus {
-        SIGNED_IN,
-        SIGNED_OUT,
-    }
 
     private UserStatus userStatus;
     private AuthData authData;
-    private int serverGameId = -1;
-    ChessGame.TeamColor perspective;
-    GameList gameList = new GameList();
-    GameData gameData;
+    private ChessGame.TeamColor perspective;
+    private GameList gameList = new GameList();
+    private GameData gameData;
 
     public SessionState() {
         signOut();      // initial state
     }
 
     public boolean isUserLoggedIn() {
-        return userStatus == UserStatus.SIGNED_IN;
+        return userStatus != UserStatus.SIGNED_OUT;
     }
 
-    private void setUserStatus(UserStatus userStatus) {
+    public UserStatus getUserStatus() {
+        return userStatus;
+    }
+
+    public void setUserStatus(UserStatus userStatus) {
         this.userStatus = userStatus;
     }
 
@@ -38,10 +37,15 @@ public class SessionState {
 
     public void signOut() {
         this.authData = null;
-        this.serverGameId = -1;
         this.perspective = null;
         this.gameData = null;
         setUserStatus(UserStatus.SIGNED_OUT);
+    }
+
+    public void leaveGame() {
+        this.perspective = null;
+        this.gameData = null;
+        setUserStatus(UserStatus.SIGNED_IN);
     }
 
     public GameData getGameData() {
@@ -50,6 +54,13 @@ public class SessionState {
 
     public void setGameData(GameData gameData) {
         this.gameData = gameData;
+        if (gameData.game().isGameOver()) {
+            setUserStatus(UserStatus.GAME_COMPLETE);
+        }
+    }
+
+    public void setPerspective(ChessGame.TeamColor perspective) {
+        this.perspective = perspective;
     }
 
     public boolean alreadyInGame(GameListEntry gameEntry, ChessGame.TeamColor requestedColor) {
@@ -61,13 +72,8 @@ public class SessionState {
         return false;
     }
 
-    public void registerGameIdAndPerspective(int serverGameId, ChessGame.TeamColor perspective) {
-        this.serverGameId = serverGameId;
-        this.perspective = perspective;
-    }
-
     public int getLocalGameNumber() {
-        return mapServerGameIdToLocalId(serverGameId);
+        return gameData == null ? -1 : mapServerGameIdToLocalId(gameData.gameID());
     }
 
     public ChessGame.TeamColor getPerspective() {

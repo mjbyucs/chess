@@ -26,7 +26,7 @@ abstract public class AbstractUserDataStoreTests {
     }
 
     @Test
-    void addAndGetUserData() {
+    void addAndGetUserData() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
     }
@@ -37,7 +37,7 @@ abstract public class AbstractUserDataStoreTests {
     }
 
     @Test
-    void retrieveUserAfterDeletingUser() {
+    void retrieveUserAfterDeletingUser() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         userDAO.deleteUserData(defaultUser);
@@ -45,7 +45,7 @@ abstract public class AbstractUserDataStoreTests {
     }
 
     @Test
-    void retrieveUserAfterDeletingDatabase() {
+    void retrieveUserAfterDeletingDatabase() throws AlreadyTakenException {
         userDAO.addUserData(defaultUser);
         Assertions.assertEquals(defaultUser, userDAO.getUserData(DEFAULT_USER_NAME));
         userDAO.clearDatabase();

@@ -9,10 +9,7 @@ import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -42,7 +39,9 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
             "INSERT INTO " + TABLE_NAME + " " +
             "(gameName, gameState) VALUES (?, ?);";
     private static final String UPDATE_PLAYER_DATA = "UPDATE " + TABLE_NAME + " " +
-            "SET %s = ? WHERE id = ?";
+            "SET whiteUserId = ?, blackUserId = ? WHERE id = ?";
+    private static final String UPDATE_GAME_STATE = "UPDATE " + TABLE_NAME + " " +
+            "SET gameState = ? WHERE id = ?";
     private static final String QUERY_BY_GAMEID =
             "SELECT g.id, g.gameName, w.username as whitePlayerName, b.username as blackPlayerName, g.gameState " +
             "FROM " + TABLE_NAME + " g " +
@@ -108,7 +107,7 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
     }
 
     @Override
-    public GameData getGameByName(String gameName) {
+    public GameData getGameByName(@NotNull String gameName) {
         try (var conn = connectionProvider.get();
              var preparedStatement = conn.prepareStatement(QUERY_BY_GAMENAME)) {
             preparedStatement.setString(1, gameName);
@@ -151,13 +150,26 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
 
     @Override
     public void updatePlayerNames(int gameID, String whitePlayerName, String blackPlayerName) {
-        if (whitePlayerName != null) {
-            int whitePlayerId = getPlayerIdFromName(whitePlayerName);
-            updatePlayerID(gameID, "whiteUserId", whitePlayerId);
-        }
-        if (blackPlayerName != null) {
-            int blackPlayerId = getPlayerIdFromName(blackPlayerName);
-            updatePlayerID(gameID, "blackUserId", blackPlayerId);
+        Integer whitePlayerId = whitePlayerName == null ? null : getPlayerIdFromName(whitePlayerName);
+        Integer blackPlayerId = blackPlayerName == null ? null : getPlayerIdFromName(blackPlayerName);
+        try (var conn = connectionProvider.get();
+             var preparedStatement = conn.prepareStatement(UPDATE_PLAYER_DATA)) {
+            if (whitePlayerId == null) {
+                preparedStatement.setNull(1, Types.INTEGER);
+            }
+            else {
+                preparedStatement.setInt(1, whitePlayerId);
+            }
+            if (blackPlayerId == null) {
+                preparedStatement.setNull(2, Types.INTEGER);
+            }
+            else {
+                preparedStatement.setInt(2, blackPlayerId);
+            }
+            preparedStatement.setInt(3, gameID);
+            preparedStatement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new DataAccessException("failed to update player for game " + gameID, ex);
         }
     }
 
@@ -169,15 +181,16 @@ public class SQLGameDataStore extends AbstractSQLDataStore implements GameDAO {
         return playerId;
     }
 
-    private void updatePlayerID(int gameID, String playerColumn, int playerID) {
-        String sql = String.format(UPDATE_PLAYER_DATA, playerColumn);
+    @Override
+    public void updateGame(int gameID, @NotNull ChessGame chessGame) {
+        String serializedGameState = gson.toJson(chessGame);
         try (var conn = connectionProvider.get();
-             var preparedStatement = conn.prepareStatement(sql)) {
-            preparedStatement.setInt(1, playerID);
+             var preparedStatement = conn.prepareStatement(UPDATE_GAME_STATE)) {
+            preparedStatement.setString(1, serializedGameState);
             preparedStatement.setInt(2, gameID);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
-            throw new DataAccessException("failed to update player for game " + gameID, ex);
+            throw new DataAccessException("failed to update game state", ex);
         }
     }
 

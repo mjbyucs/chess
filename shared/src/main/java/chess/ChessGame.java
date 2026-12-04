@@ -18,16 +18,18 @@ public class ChessGame {
     private ChessBoard gameBoard;
     private SpecialMovesState gameMoveState;
     private TeamColor whoseMove;
+    private TeamColor colorResigned;
 
     public ChessGame() {
         gameBoard = new ChessBoard();
         gameBoard.resetBoard();
         gameMoveState = new SpecialMovesState(gameBoard);
         whoseMove = TeamColor.WHITE;        // white starts
+        colorResigned = null;
     }
 
     /**
-     * @return Which team's turn it is
+     * @return Which team's turn it is. May return null if the game is complete.
      */
     public TeamColor getTeamTurn() {
         return whoseMove;
@@ -55,16 +57,21 @@ public class ChessGame {
         return color == TeamColor.WHITE ? TeamColor.BLACK : TeamColor.WHITE;
     }
 
+    public TeamColor getWhoseMove() {
+        return whoseMove;
+    }
+
     /**
-     * Gets all valid moves for a piece at the given location
+     * Gets all valid moves for a piece at the given location.
      *
      * @param startPosition the piece to get valid moves for
      * @return Set of valid moves for requested piece, or null if no piece at
-     * startPosition
+     * startPosition or the game is over (and therefore no moves available)
      */
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
         Objects.requireNonNull(gameBoard, "game board");
-        return gameBoard.isEmpty(startPosition) ? null : validMovesOnBoard(gameBoard, gameMoveState, startPosition);
+        return gameBoard.isEmpty(startPosition) || isGameOver() ? null :
+                validMovesOnBoard(gameBoard, gameMoveState, startPosition);
     }
 
     /**
@@ -151,6 +158,9 @@ public class ChessGame {
      */
     public void makeMove(ChessMove move) throws InvalidMoveException {
         Objects.requireNonNull(move, "move");
+        if (isGameOver()) {
+            throw new InvalidMoveException("Game is over. No moves allowed.");
+        }
         makeMoveOnBoard(gameBoard, gameMoveState, move, getTeamTurn());
         setTeamTurn(opponentColor(getTeamTurn()));
     }
@@ -177,7 +187,7 @@ public class ChessGame {
                                             colorToMove + "'s turn.");
         }
         if (!validMovesOnBoard(board, moveState, startPos).contains(move)) {
-            throw new InvalidMoveException("This move isn't legal with the current board state");
+            throw new InvalidMoveException("Requested move isn't legal");
         }
 
         executeMoveOnBoard(board, moveState, move, colorToMove);
@@ -301,6 +311,24 @@ public class ChessGame {
         return !isInCheck(teamColor) && getAllLegalMovesForColor(teamColor).isEmpty();
     }
 
+    public TeamColor getColorResigned() {
+        return colorResigned;
+    }
+
+    public void setColorResigned(TeamColor colorResigned) {
+        this.colorResigned = colorResigned;
+        this.whoseMove = null;
+    }
+
+    public boolean isGameOver() {
+        boolean retVal = colorResigned != null || isInCheckmate(TeamColor.WHITE) || isInCheckmate(TeamColor.BLACK)
+                         || isInStalemate(TeamColor.WHITE) || isInStalemate(TeamColor.BLACK);
+        if (retVal) {
+            whoseMove = null;
+        }
+        return retVal;
+    }
+
     /**
      * Sets this game's chessboard to a copy of the given board
      *
@@ -330,11 +358,21 @@ public class ChessGame {
         ChessGame chessGame = (ChessGame) o;
         return Objects.equals(gameBoard, chessGame.gameBoard) &&
                 Objects.equals(gameMoveState, chessGame.gameMoveState) &&
-                whoseMove == chessGame.whoseMove;
+                whoseMove == chessGame.whoseMove &&
+                colorResigned == chessGame.colorResigned;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(gameBoard, gameMoveState, whoseMove);
+        return Objects.hash(gameBoard, gameMoveState, whoseMove, colorResigned);
+    }
+
+    @Override
+    public String toString() {
+        return "ChessGame{" +
+                "whoseMove=" + whoseMove +
+                ", colorResigned=" + colorResigned +
+                ", gameBoard=" + gameBoard +
+                "}";
     }
 }

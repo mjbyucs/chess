@@ -1,11 +1,13 @@
 package dataaccess.sql;
 
+import dataaccess.AlreadyTakenException;
 import dataaccess.DataAccessException;
 import dataaccess.UserDAO;
 import model.UserData;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.function.Supplier;
 
 public class SQLUserDataStore extends AbstractSQLDataStore implements UserDAO {
@@ -17,7 +19,7 @@ public class SQLUserDataStore extends AbstractSQLDataStore implements UserDAO {
             "password VARCHAR(64) NOT NULL, " +
             "email VARCHAR(64) NOT NULL, " +
             "PRIMARY KEY(id)," +
-            "INDEX(username) " +
+            "UNIQUE INDEX(username) " +
             ");";
     private static final String INSERT_USER_DATA =
             "INSERT INTO " + TABLE_NAME + " (username, password, email) VALUES (?, ?, ?);";
@@ -46,13 +48,15 @@ public class SQLUserDataStore extends AbstractSQLDataStore implements UserDAO {
     }
 
     @Override
-    public void addUserData(UserData userData) {
+    public void addUserData(UserData userData) throws AlreadyTakenException {
         try (var conn = connectionProvider.get();
              var preparedStatement = conn.prepareStatement(INSERT_USER_DATA)) {
             preparedStatement.setString(1, userData.username());
             preparedStatement.setString(2, userData.password());
             preparedStatement.setString(3, userData.email());
             preparedStatement.executeUpdate();
+        } catch (SQLIntegrityConstraintViolationException ex) {
+            throw new AlreadyTakenException();
         } catch (SQLException ex) {
             throw new DataAccessException("failed to add user data", ex);
         }

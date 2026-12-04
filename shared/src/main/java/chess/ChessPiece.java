@@ -62,9 +62,9 @@ public class ChessPiece {
     }
 
     /**
-     * Calculates all the positions a chess piece can move to attack another square.
+     * Calculates all the positions a chess piece can attack another square.
      *
-     * @return Collection of valid moves
+     * @return Collection of moves that a piece could use to attack if a piece existed at the target position
      */
     public Collection<ChessMove> pieceAttacks(ChessBoard board, ChessPosition myPosition) {
         Objects.requireNonNull(board, "board");

@@ -17,9 +17,9 @@ public class SessionStateTests {
         String username = "A user";
         authData = new AuthData("A token", username);
         gameList = new GameList();
-        gameList.add(new GameListEntry(1001, null, null, "First"));
-        gameList.add(new GameListEntry(1002, "White", "Black", "Second"));
-        gameList.add(new GameListEntry(1003, null, username, "Third"));
+        gameList.add(new GameListEntry(1001, null, null, "First", "In progress"));
+        gameList.add(new GameListEntry(1002, "White", "Black", "Second", "Black wins"));
+        gameList.add(new GameListEntry(1003, null, username, "Third", "In progress"));
     }
 
     @BeforeEach
@@ -48,7 +48,7 @@ public class SessionStateTests {
         // fully sign in and then sign out to make sure all state is cleared
         sessionState.signIn(authData);
         sessionState.setGameList(gameList);
-        sessionState.registerGameIdAndPerspective(1001, ChessGame.TeamColor.WHITE);
+        sessionState.setPerspective(ChessGame.TeamColor.WHITE);
         sessionState.signOut();
         Assertions.assertFalse(sessionState.isUserLoggedIn());
         Assertions.assertNull(sessionState.getAuthData());
@@ -60,8 +60,9 @@ public class SessionStateTests {
     @Test
     public void gamePerspective() {
         Assertions.assertNull(sessionState.getGameData());
+        sessionState.setGameData(new GameData(1002, null, null, "game", null));
         sessionState.setGameList(gameList);
-        sessionState.registerGameIdAndPerspective(1002, ChessGame.TeamColor.WHITE);
+        sessionState.setPerspective(ChessGame.TeamColor.WHITE);
         Assertions.assertEquals(1, sessionState.getLocalGameNumber());
         Assertions.assertEquals(ChessGame.TeamColor.WHITE, sessionState.getPerspective());
     }
