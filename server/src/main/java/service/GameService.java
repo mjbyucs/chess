@@ -220,17 +220,19 @@ public class GameService {
                 ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
         ChessGame game = gameData.game();
         GameState gameState = GameState.IN_PROGRESS;
-        if (game.isInCheckmate(opponentColor)) {
-            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                    GameState.WHITE_IN_CHECKMATE : GameState.BLACK_IN_CHECKMATE;
-        } else if (game.isInCheck(opponentColor)) {
-            gameState = opponentColor == ChessGame.TeamColor.WHITE ?
-                    GameState.WHITE_IN_CHECK : GameState.BLACK_IN_CHECK;
+        if (game.getColorResigned() != null) {
+            gameState = GameState.RESIGNED;
+        } else if (game.isInCheckmate(opponentColor)) {
+            gameState = stateForColor(opponentColor, GameState.WHITE_IN_CHECKMATE, GameState.BLACK_IN_CHECKMATE);
         } else if (game.isInStalemate(opponentColor)) {
             gameState = GameState.STALEMATE;
-        } else if (game.getColorResigned() != null) {
-            gameState = GameState.RESIGNED;
+        } else if (game.isInCheck(opponentColor)) {
+            gameState = stateForColor(opponentColor, GameState.WHITE_IN_CHECK, GameState.BLACK_IN_CHECK);
         }
         return new MoveResult(gameState, gameData);
+    }
+
+    private GameState stateForColor(ChessGame.TeamColor color, GameState whiteState, GameState blackState) {
+        return color == ChessGame.TeamColor.WHITE ? whiteState : blackState;
     }
 }
