@@ -301,7 +301,7 @@ public class GameController {
         }
         else {
             clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                    sessionService.getLocalGameNumber());
+                                         sessionService.getLocalGameNumber());
         }
     }
 
@@ -316,7 +316,7 @@ public class GameController {
                     throw new InvalidMoveException("No piece at position " + command[1]);
                 }
                 clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
-                        sessionService.getLocalGameNumber(), targetPos);
+                                             sessionService.getLocalGameNumber(), targetPos);
             } catch (InvalidMoveException ex) {
                 clientView.displayErrorMessage(ex.getMessage());
             }

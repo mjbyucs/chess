@@ -95,7 +95,8 @@ public class ConsoleClientView implements ClientView {
                     movePositions.add(move.getEndPosition());
                 }
             }
-            boardRenderer.renderChessBoard(gameData, perspective, gameId, optionPosition, movePositions);
+            boardRenderer.renderChessBoard(gameData, perspective, mapInternalGameIdToViewId(gameId),
+                                            optionPosition, movePositions);
         }
     }
 
