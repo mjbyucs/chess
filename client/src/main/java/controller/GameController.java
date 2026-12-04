@@ -263,16 +263,20 @@ public class GameController {
                                             "Supply two board position arguments (e.g., c1 e3).");
         }
         else {
-            MovePositions movePositions = parseMove(command);
+            MovePositions movePositions;
             try {
+                movePositions = parseMove(command);
                 if (sessionService.getGameData().game().getBoard().getPiece(movePositions.start()) == null) {
                     throw new InvalidMoveException("No piece at position " +
                             positionToAlgebraicLocation(movePositions.start()));
                 }
-                ChessMove chessMove = new ChessMove(movePositions.start(), movePositions.end());
-                sessionService.makeMove(chessMove);
             } catch (InvalidMoveException ex) {
                 clientView.displayErrorMessage(ex.getMessage());
+                return;
+            }
+            try {
+                ChessMove chessMove = new ChessMove(movePositions.start(), movePositions.end());
+                sessionService.makeMove(chessMove);
             } catch (ResponseException e) {
                 if (e.code() == ResponseException.Code.ClientError) {
                     clientView.displayErrorMessage(String.format("Invalid move request. [%s %s]",
@@ -347,11 +351,11 @@ public class GameController {
         }
     }
 
-    private MovePositions parseMove(String[] command) {
+    private MovePositions parseMove(String[] command) throws InvalidMoveException {
         if (command.length == 2) {
             if (command[1].length() != 4) {
-                throw new IllegalArgumentException("Move must be two positions, " +
-                                                    "each a letter (a-h) followed by a number (1-8)");
+                throw new InvalidMoveException("Move must be two positions, " +
+                                               "each a letter (a-h) followed by a number (1-8)");
             }
             // this is a concatenated move request
             return new MovePositions(parsePosition(command[1].substring(0, 2)),
@@ -362,18 +366,18 @@ public class GameController {
         }
     }
 
-    private ChessPosition parsePosition(String posString) {
+    private ChessPosition parsePosition(String posString) throws InvalidMoveException {
         if (posString.length() != 2) {
-            throw new IllegalArgumentException("Position must be a letter (a-h) followed by a number (1-8)");
+            throw new InvalidMoveException("Position must be a letter (a-h) followed by a number (1-8)");
         }
         int col = Character.toLowerCase(posString.charAt(0)) - 'a' + 1;
         int row = posString.charAt(1) - '0';
 
         if (col < 1 || col > 8) {
-            throw new IllegalArgumentException("Board file value must be 'a-h'.");
+            throw new InvalidMoveException("Board file value must be 'a-h'.");
         }
         if (row < 1 || row > 8) {
-            throw new IllegalArgumentException("Board rank value must be '1-8'.");
+            throw new InvalidMoveException("Board rank value must be '1-8'.");
         }
         return new ChessPosition(row, col);
     }
