@@ -52,18 +52,28 @@ public class ConsoleClientView implements ClientView {
             case OBSERVING_GAME -> "OBSERVING";
             case SIGNED_IN -> "LOGGED IN";
             case SIGNED_OUT -> "LOGGED OUT";
+            case GAME_COMPLETE -> "GAME OVER";
         };
-        System.out.print("[" + promptStatus + "] >>> ");
+        System.out.print("\n[" + promptStatus + "] >>> ");
+    }
+
+    private void displayOnPreviousLine(String message) {
+        String output = String.format("%s%s\r%s%s%s",
+                EscapeSequences.SAVE_CURSOR, EscapeSequences.CURSOR_UP_ONE,
+                EscapeSequences.ERASE_LINE, message,
+                EscapeSequences.RESTORE_CURSOR);
+        System.out.print(output);
     }
 
     @Override
     public void displayMessage(String message) {
-        System.out.println(message);
+        displayOnPreviousLine(message);
     }
 
     @Override
     public void displayErrorMessage(String message) {
-        System.out.printf("%s%s%s\n", EscapeSequences.SET_TEXT_COLOR_RED, message, EscapeSequences.RESET_TEXT_COLOR);
+        displayOnPreviousLine(String.format("%s%s%s", EscapeSequences.SET_TEXT_COLOR_RED,
+                                            message, EscapeSequences.RESET_TEXT_COLOR));
     }
 
     @Override
@@ -97,7 +107,7 @@ public class ConsoleClientView implements ClientView {
         else {
             for (int i = 0; i < games.size(); i++) {
                 GameListEntry gameItem = games.get(i);
-                System.out.printf("  %2d. %s\t\tWhite: %s\t\tBlack: %s\n",
+                System.out.printf("  %2d. %-20s\t\tWhite: %s\t\tBlack: %s\n",
                         mapInternalGameIdToViewId(i),
                         gameItem.gameName(),
                         playerName(gameItem.whiteUsername()),
