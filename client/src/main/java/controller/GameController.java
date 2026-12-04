@@ -1,6 +1,8 @@
 package controller;
 
+import chess.ChessMove;
 import chess.ChessPosition;
+import chess.InvalidMoveException;
 import client.ResponseException;
 import client.SessionService;
 import model.GameList;
@@ -43,7 +45,7 @@ public class GameController {
             Map.entry(CMD_SHOW, new MenuItem(CMD_SHOW + " <POSITION>",
                                     "highlight all legal moves for a piece at a given position")),
             Map.entry(CMD_RESIGN, new MenuItem(CMD_RESIGN, "resign and forfeit the game")),
-            Map.entry(CMD_LEAVE, new MenuItem(CMD_LEAVE, "stop playing and leave the game")),
+            Map.entry(CMD_LEAVE, new MenuItem(CMD_LEAVE, "stop playing or observing the game")),
             Map.entry(CLARIFICATION, new MenuItem("\nPOSITION (incl. FROM/TO) is entered as <file><rank>",
                                          "e.g., 'c2"))
     );
@@ -57,36 +59,31 @@ public class GameController {
 
     private final ClientView clientView;
     private final SessionService sessionService;
-    private UserStatus currentStatus;
     private List<MenuItem> menuItems;
     private List<String> validCommands;
 
     public GameController(ClientView clientView, SessionService sessionService) {
         this.clientView = clientView;
         this.sessionService = sessionService;
-        this.currentStatus = null;
         setMenuByUserStatus();
     }
 
     private void setMenuByUserStatus() {
         UserStatus curStatus = sessionService.getUserStatus();
-        if (curStatus != currentStatus) {
-            currentStatus = curStatus;
-            boolean includeClarification = curStatus == UserStatus.PLAYING_GAME;
-            validCommands = switch(currentStatus) {
-                case PLAYING_GAME -> PLAYING_GAME_COMMANDS;
-                case OBSERVING_GAME -> OBSERVING_GAME_COMMANDS;
-                case SIGNED_IN -> SIGNED_IN_COMMANDS;
-                case SIGNED_OUT -> SIGNED_OUT_COMMANDS;
-            };
+        boolean includeClarification = curStatus == UserStatus.PLAYING_GAME;
+        validCommands = switch(curStatus) {
+            case PLAYING_GAME -> PLAYING_GAME_COMMANDS;
+            case OBSERVING_GAME, GAME_COMPLETE -> OBSERVING_GAME_COMMANDS;
+            case SIGNED_IN -> SIGNED_IN_COMMANDS;
+            case SIGNED_OUT -> SIGNED_OUT_COMMANDS;
+        };
 
-            menuItems = new ArrayList<>();
-            for (String cmd : validCommands) {
-                menuItems.add(ALL_MENU_ITEMS.get(cmd));
-            }
-            if (includeClarification) {
-                menuItems.add(ALL_MENU_ITEMS.get(CLARIFICATION));
-            }
+        menuItems = new ArrayList<>();
+        for (String cmd : validCommands) {
+            menuItems.add(ALL_MENU_ITEMS.get(cmd));
+        }
+        if (includeClarification) {
+            menuItems.add(ALL_MENU_ITEMS.get(CLARIFICATION));
         }
     }
 
@@ -255,13 +252,42 @@ public class GameController {
         }
     }
 
+    private record MovePositions(ChessPosition start, ChessPosition end) {}
+
     private void executeMoveCmd(String[] command) {
-        if (command.length != 1) {
+        if (sessionService.getPerspective() != sessionService.getGameData().game().getWhoseMove()) {
+            clientView.displayErrorMessage("You must wait for your opponent to move.");
+        }
+        else if (command.length < 2 || command.length > 3) {
             clientView.displayErrorMessage("Invalid parameters for 'move'. " +
                                             "Supply two board position arguments (e.g., c1 e3).");
         }
         else {
+            MovePositions movePositions = parseMove(command);
+            try {
+                if (sessionService.getGameData().game().getBoard().getPiece(movePositions.start()) == null) {
+                    throw new InvalidMoveException("No piece at position " +
+                            positionToAlgebraicLocation(movePositions.start()));
+                }
+                ChessMove chessMove = new ChessMove(movePositions.start(), movePositions.end());
+                sessionService.makeMove(chessMove);
+            } catch (InvalidMoveException ex) {
+                clientView.displayErrorMessage(ex.getMessage());
+            } catch (ResponseException e) {
+                if (e.code() == ResponseException.Code.ClientError) {
+                    clientView.displayErrorMessage(String.format("Invalid move request. [%s %s]",
+                                    positionToAlgebraicLocation(movePositions.start()),
+                                    positionToAlgebraicLocation(movePositions.end())));
+                }
+                else {
+                    clientView.displayErrorMessage("Problem communicating with the server.");
+                }
+            }
         }
+    }
+
+    private String positionToAlgebraicLocation(ChessPosition pos) {
+        return String.format("%c%d", ('a' + pos.getColumn() - 1), pos.getRow());
     }
 
     private void executeRedrawCmd(String[] command) {
@@ -283,11 +309,11 @@ public class GameController {
             try {
                 ChessPosition targetPos = parsePosition(command[1]);
                 if (sessionService.getGameData().game().getBoard().getPiece(targetPos) == null) {
-                    throw new IllegalArgumentException("No piece at position " + command[1]);
+                    throw new InvalidMoveException("No piece at position " + command[1]);
                 }
                 clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
                         sessionService.getLocalGameNumber(), targetPos);
-            } catch (IllegalArgumentException ex) {
+            } catch (InvalidMoveException ex) {
                 clientView.displayErrorMessage(ex.getMessage());
             }
         }
@@ -299,6 +325,11 @@ public class GameController {
                                             " Did you intend to resign from the game?");
         }
         else {
+            try {
+                sessionService.resignGame();
+            } catch (ResponseException ex) {
+                displayCommandError("Error resigning from game.", ex);
+            }
         }
     }
 
@@ -313,6 +344,21 @@ public class GameController {
             } catch (ResponseException ex) {
                 displayCommandError("Error leaving game.", ex);
             }
+        }
+    }
+
+    private MovePositions parseMove(String[] command) {
+        if (command.length == 2) {
+            if (command[1].length() != 4) {
+                throw new IllegalArgumentException("Move must be two positions, " +
+                                                    "each a letter (a-h) followed by a number (1-8)");
+            }
+            // this is a concatenated move request
+            return new MovePositions(parsePosition(command[1].substring(0, 2)),
+                                    parsePosition(command[1].substring(2, 4)));
+        }
+        else {
+            return new MovePositions(parsePosition(command[1]), parsePosition(command[2]));
         }
     }
 
