@@ -8,6 +8,8 @@ import websocket.commands.LeaveCommand;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.ResignCommand;
 
+import java.util.Set;
+
 public class SessionService {
     private final SessionState sessionState;
     private final ServerFacade serverFacade;
@@ -53,9 +55,10 @@ public class SessionService {
     public void logoutUser() throws ResponseException {
         if (sessionState.isUserLoggedIn()) {
             AuthData authData = sessionState.getAuthData();
-            // ensure we are signed out locally regardless
-            sessionState.signOut();
             try {
+                if (Set.of(UserStatus.PLAYING_GAME, UserStatus.OBSERVING_GAME).contains(sessionState.getUserStatus())) {
+                    leaveGame();
+                }
                 serverFacade.logoutUser(authData);
             }
             catch (ResponseException ex) {
@@ -66,6 +69,7 @@ public class SessionService {
             }
             finally {
                 disconnectFromServer();
+                sessionState.signOut();
             }
         }
     }
