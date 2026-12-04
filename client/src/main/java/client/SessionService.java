@@ -126,7 +126,13 @@ public class SessionService {
         }
         serverFacade.connectToWebSocket();
         sessionState.setPerspective(perspective);
-        serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
+        try {
+            serverFacade.sendCommand(new ConnectCommand(sessionState.getAuthData().authToken(), serverGameId));
+        } catch (ResponseException ex) {
+            sessionState.setPerspective(null);
+            serverFacade.disconnectFromWebSocket();
+            throw ex;
+        }
     }
 
     public void makeMove(ChessMove chessMove) throws ResponseException {
@@ -137,7 +143,6 @@ public class SessionService {
     public void resignGame() throws ResponseException {
             serverFacade.sendCommand(new ResignCommand(sessionState.getAuthData().authToken(),
                                                         sessionState.getGameData().gameID()));
-            setGameOver();
     }
 
     public void leaveGame() throws ResponseException {
