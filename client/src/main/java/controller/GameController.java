@@ -260,7 +260,7 @@ public class GameController {
         }
         else if (command.length < 2 || command.length > 3) {
             clientView.displayErrorMessage("Invalid parameters for 'move'. " +
-                                            "Supply two board position arguments (e.g., c1 e3).");
+                                            "Supply two board position arguments (e.g., c2 c3).");
         }
         else {
             MovePositions movePositions;
