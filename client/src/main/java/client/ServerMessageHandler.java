@@ -6,9 +6,12 @@ import websocket.messages.GameUpdateMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.logging.Logger;
+
 public class ServerMessageHandler implements ServerMessageListener {
     private final SessionService sessionService;
     private final ClientView clientView;
+    private final Logger logger = Logger.getLogger(ServerMessageHandler.class.getName());
 
     public ServerMessageHandler(SessionService sessionService, ClientView clientView) {
         this.sessionService = sessionService;
@@ -24,9 +27,6 @@ public class ServerMessageHandler implements ServerMessageListener {
                 if (update.getGameData().game().isGameOver()) {
                     sessionService.setGameOver();
                 }
-                System.out.println("Display the board [" + sessionService.getGameData().gameID() + "] " +
-                        " perspective: " + sessionService.getPerspective() +
-                        " local ID: " + sessionService.getLocalGameNumber());
                 clientView.displayChessBoard(sessionService.getGameData(), sessionService.getPerspective(),
                                             sessionService.getLocalGameNumber());
                 clientView.displayPrompt(sessionService.getUserStatus());
@@ -40,5 +40,15 @@ public class ServerMessageHandler implements ServerMessageListener {
                 clientView.displayErrorMessage(error.getErrorMessage());
             }
         }
+    }
+
+    @Override
+    public void onClose() {
+        logger.info("Session closed. Current state: " + sessionService.getUserStatus());
+    }
+
+    @Override
+    public void onError(Throwable thr) {
+        logger.info("Session error. Current state: " + sessionService.getUserStatus() + "\nThrowable: " + thr);
     }
 }

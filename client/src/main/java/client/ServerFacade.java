@@ -245,6 +245,7 @@ public class ServerFacade extends Endpoint {
                 webSocketSession = null;
             }
         }
+        messageListener.onClose();
     }
 
     @Override
@@ -255,6 +256,7 @@ public class ServerFacade extends Endpoint {
             }
         }
         messageListener.onMessage(new ErrorMessage("Server socket error. Disconnected from server."));
+        messageListener.onError(thr);
     }
 
     private void handleRawMessage(String json) {
