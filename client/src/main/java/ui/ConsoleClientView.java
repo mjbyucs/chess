@@ -35,6 +35,11 @@ public class ConsoleClientView implements ClientView {
     }
 
     @Override
+    public void setCurrentUserStatus(UserStatus status) {
+        lastStatus = status;
+    }
+
+    @Override
     public void displayMenu(List<MenuItem> menuItems) {
         StringBuilder builder = new StringBuilder();
         for (var menuItem : menuItems) {

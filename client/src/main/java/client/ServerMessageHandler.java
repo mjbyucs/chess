@@ -38,6 +38,7 @@ public class ServerMessageHandler implements ServerMessageListener {
                 clientView.displayMessage(notification.getMessage());
                 if (notification.getGameData() != null) {
                     sessionService.updateGameData(notification.getGameData());
+                    clientView.setCurrentUserStatus(sessionService.getUserStatus());
                 }
             }
             case ERROR -> {

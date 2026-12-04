@@ -12,6 +12,7 @@ import java.util.List;
 public interface ClientView {
     void displayWelcomeMessage();
     String getUserRequest();
+    void setCurrentUserStatus(UserStatus status);
     void displayPrompt(UserStatus status);
     void displayMenu(List<MenuItem> menuItems);
     void displayMessage(String message);
