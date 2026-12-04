@@ -417,7 +417,7 @@ public class GameServiceTests {
         );
     }
 
-    @Test void makeMoveWhenGameIsOver() throws InvalidGameException, GameStateException, UnauthorizedException {
+    @Test void makeMoveWhenGameIsOver() {
         int gameID = createValidGameWithPlayer("white");
         GameData gameData = gameService.getGame(gameID);
         gameData.game().setColorResigned(ChessGame.TeamColor.WHITE);
