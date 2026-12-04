@@ -58,8 +58,8 @@ public class ConnectionManager {
     /*
      * Send a notification to all clients except the root client
      */
-    public void broadcastNotification(WsContext rootCtx, Integer gameID, String message) {
-        NotificationMessage notificationMessage = new NotificationMessage(message);
+    public void broadcastNotification(WsContext rootCtx, Integer gameID, String message, GameData gameData) {
+        NotificationMessage notificationMessage = new NotificationMessage(message, gameData);
         Set<WsContext> recipients;
         synchronized (lock) {
             recipients = new HashSet<>(gameIDToCtxMap.getOrDefault(gameID, Set.of()));

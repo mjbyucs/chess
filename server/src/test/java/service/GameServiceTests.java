@@ -7,10 +7,7 @@ import dataaccess.*;
 import dataaccess.memory.MemoryAuthDataStore;
 import dataaccess.memory.MemoryGameDataStore;
 import dataaccess.memory.MemoryUserDataStore;
-import model.AuthorizationRequest;
-import model.GameData;
-import model.MoveResult;
-import model.UserData;
+import model.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -180,10 +177,11 @@ public class GameServiceTests {
         Assertions.assertEquals(DEFAULT_USER, gameData.whiteUsername());
         Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
 
-        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        PlayerStateChangeResult stateChangeResult = gameService.leaveGame(authorizationRequest, gameID);
         gameData = gameService.getGame(gameID);
-        Assertions.assertTrue(playerColor.isPresent());
-        Assertions.assertEquals(ChessGame.TeamColor.WHITE, playerColor.get());
+        Assertions.assertNotNull(stateChangeResult.playerColor());
+        Assertions.assertNotNull(stateChangeResult.gameData());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, stateChangeResult.playerColor());
         Assertions.assertNull(gameData.whiteUsername());
         Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
     }
@@ -195,10 +193,10 @@ public class GameServiceTests {
         Assertions.assertNull(gameData.whiteUsername());
         Assertions.assertEquals(DEFAULT_USER, gameData.blackUsername());
 
-        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
+        PlayerStateChangeResult stateChangeResult = gameService.leaveGame(authorizationRequest, gameID);
         gameData = gameService.getGame(gameID);
-        Assertions.assertTrue(playerColor.isPresent());
-        Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor.get());
+        Assertions.assertNotNull(stateChangeResult.playerColor());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, stateChangeResult.playerColor());
         Assertions.assertNull(gameData.whiteUsername());
         Assertions.assertNull(gameData.blackUsername());
     }
@@ -208,9 +206,9 @@ public class GameServiceTests {
         int gameID = createValidGameWithPlayer("black");
         GameData gameData = gameService.getGame(gameID);
         gameData.game().setColorResigned(ChessGame.TeamColor.BLACK);
-        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
-        Assertions.assertTrue(playerColor.isPresent());
-        Assertions.assertEquals(ChessGame.TeamColor.BLACK, playerColor.get());
+        PlayerStateChangeResult stateChangeResult = gameService.leaveGame(authorizationRequest, gameID);
+        Assertions.assertNotNull(stateChangeResult.playerColor());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, stateChangeResult.playerColor());
         gameData = gameService.getGame(gameID);
         // since the game is over, we don't remove the player from the game when leaving
         Assertions.assertNotNull(gameData.blackUsername());
@@ -220,8 +218,9 @@ public class GameServiceTests {
     void leaveGameNotPlaying()
             throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");
-        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authorizationRequest, gameID);
-        Assertions.assertTrue(playerColor.isEmpty());
+        PlayerStateChangeResult stateChangeResult = gameService.leaveGame(authorizationRequest, gameID);
+        Assertions.assertNull(stateChangeResult.playerColor());
+        Assertions.assertNull(stateChangeResult.gameData());
     }
 
     @Test
@@ -247,9 +246,10 @@ public class GameServiceTests {
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
 
-        Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
-        Assertions.assertTrue(resigningColor.isPresent());
-        Assertions.assertEquals(ChessGame.TeamColor.WHITE, resigningColor.get());
+        PlayerStateChangeResult stateChangeResult = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertNotNull(stateChangeResult.playerColor());
+        Assertions.assertNotNull(stateChangeResult.gameData());
+        Assertions.assertEquals(ChessGame.TeamColor.WHITE, stateChangeResult.playerColor());
         gameData = gameService.getGame(gameID);
         Assertions.assertTrue(gameData.game().isGameOver());
         Assertions.assertEquals(ChessGame.TeamColor.WHITE, gameData.game().getColorResigned());
@@ -261,9 +261,10 @@ public class GameServiceTests {
         GameData gameData = gameService.getGame(gameID);
         Assertions.assertFalse(gameData.game().isGameOver());
 
-        Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
-        Assertions.assertTrue(resigningColor.isPresent());
-        Assertions.assertEquals(ChessGame.TeamColor.BLACK, resigningColor.get());
+        PlayerStateChangeResult stateChangeResult = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertNotNull(stateChangeResult.playerColor());
+        Assertions.assertNotNull(stateChangeResult.gameData());
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, stateChangeResult.playerColor());
         gameData = gameService.getGame(gameID);
         Assertions.assertTrue(gameData.game().isGameOver());
         Assertions.assertEquals(ChessGame.TeamColor.BLACK, gameData.game().getColorResigned());
@@ -273,16 +274,17 @@ public class GameServiceTests {
     void resignGameNotPlaying()
             throws UnauthorizedException, AlreadyTakenException, InvalidGameException, GameStateException {
         int gameID = gameService.createGame(authorizationRequest, "a game");
-        Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
-        Assertions.assertTrue(resigningColor.isEmpty());
+        PlayerStateChangeResult stateChangeResult = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertNull(stateChangeResult.playerColor());
+        Assertions.assertNull(stateChangeResult.gameData());
     }
 
     @Test
     void resignGameOver()
             throws UnauthorizedException, InvalidGameException, GameStateException {
         int gameID = createValidGameWithPlayer("black");
-        Optional<ChessGame.TeamColor> resigningColor = gameService.resignGame(authorizationRequest, gameID);
-        Assertions.assertFalse(resigningColor.isEmpty());
+        PlayerStateChangeResult stateChangeResult = gameService.resignGame(authorizationRequest, gameID);
+        Assertions.assertNotNull(stateChangeResult.playerColor());
         Assertions.assertThrows(
                 GameStateException.class,
                 () -> gameService.resignGame(authorizationRequest, gameID)

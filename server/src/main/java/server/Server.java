@@ -37,7 +37,10 @@ public class Server {
                     })
                 .post("/user", userHandler::handleRegistration)
                 .post("/session", userHandler::handleLogin)
-                .delete("/session", userHandler::handleLogout)
+                .delete("/session", ctx -> {
+                    logger.info("User logging out.");
+                    userHandler.handleLogout(ctx);
+                })
                 .get("/game", gameHandler::handleListGames)
                 .post("/game", gameHandler::handleCreateGame)
                 .put("/game", gameHandler::handleJoinGame)
@@ -45,19 +48,19 @@ public class Server {
                 .ws("/ws", ws -> {
                     ws.onConnect(ctx-> {
                         ctx.enableAutomaticPings();
-                        logger.log(Level.INFO, "WS Connection established for " + ctx.sessionId());
+                        logger.info("WS Connection established for " + ctx.sessionId());
                         webSocketHandler.registerConnection(ctx);
                     });
                     ws.onClose(ctx-> {
-                        logger.log(Level.INFO, "WS Connection closed for " + ctx.sessionId());
+                        logger.info( "WS Connection closed for " + ctx.sessionId());
                         webSocketHandler.closeConnection(ctx);
                     });
                     ws.onMessage(ctx-> {
-                        logger.log(Level.INFO, "WS Connection message for " + ctx.sessionId() + " : " + ctx.message());
+                        logger.info( "WS Connection message for " + ctx.sessionId() + " : " + ctx.message());
                         webSocketHandler.message(ctx);
                     });
                     ws.onError(ctx-> {
-                        logger.log(Level.INFO, "WS Connection error for " + ctx.sessionId() + " : " + ctx.error());
+                        logger.log(Level.SEVERE, "WS Connection error for " + ctx.sessionId() + " : " + ctx.error());
                         webSocketHandler.handleError(ctx);
                     });
                 })

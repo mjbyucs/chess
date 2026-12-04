@@ -4,6 +4,7 @@ import chess.ChessGame;
 import chess.ChessPosition;
 import com.google.gson.*;
 import model.MoveResult;
+import model.PlayerStateChangeResult;
 import service.GameStateException;
 import service.InvalidGameException;
 import dataaccess.UnauthorizedException;
@@ -107,7 +108,7 @@ public class WebSocketHandler {
             notificationMessage = username + " connected to the game as the " + color + " player.";
         }
         connectionManager.associateConnectionWithGame(ctx, connectCmd.getGameID());
-        connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage);
+        connectionManager.broadcastNotification(ctx, connectCmd.getGameID(), notificationMessage, null);
         connectionManager.sendLoadGameMessage(ctx, connectCmd.getGameID(),
                                                 gameService.getGame(authRequest, connectCmd.getGameID()));
     }
@@ -116,18 +117,22 @@ public class WebSocketHandler {
             throws UnauthorizedException, InvalidGameException, GameStateException {
         LeaveCommand leaveCmd = gson.fromJson(jsonObject, LeaveCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(leaveCmd);
+        logger.info("Executing leave request...");
         String username = userService.getAuthorizedUsername(authRequest);
-        Optional<ChessGame.TeamColor> playerColor = gameService.leaveGame(authRequest, leaveCmd.getGameID());
+        logger.info("User leaving successfully authenticated...");
+        PlayerStateChangeResult stateChangeResult = gameService.leaveGame(authRequest, leaveCmd.getGameID());
+        logger.info("Game successfully left");
         String notificationMessage;
-        if (playerColor.isEmpty()) {
+        if (stateChangeResult.playerColor() == null) {
             notificationMessage = "Observer " + username + " has stopped watching the game.";
         }
         else {
-            String color = playerColor.get().toString();
+            String color = stateChangeResult.playerColor().toString();
             notificationMessage = username + " left the game as the " + color + " player.";
         }
         connectionManager.disassociateConnectionWithGame(ctx, leaveCmd.getGameID());
-        connectionManager.broadcastNotification(ctx, leaveCmd.getGameID(), notificationMessage);
+        connectionManager.broadcastNotification(ctx, leaveCmd.getGameID(), notificationMessage,
+                                                stateChangeResult.gameData());
     }
 
     private void resign(WsMessageContext ctx, JsonObject jsonObject)
@@ -135,15 +140,16 @@ public class WebSocketHandler {
         ResignCommand resignCmd = gson.fromJson(jsonObject, ResignCommand.class);
         AuthorizationRequest authRequest = getAuthRequest(resignCmd);
         String username = userService.getAuthorizedUsername(authRequest);
-        Optional<ChessGame.TeamColor> playerColor = gameService.resignGame(authRequest, resignCmd.getGameID());
-        if (playerColor.isEmpty()) {
+        PlayerStateChangeResult stateChangeResult = gameService.resignGame(authRequest, resignCmd.getGameID());
+        if (stateChangeResult.playerColor() == null) {
             connectionManager.sendError(ctx, username + " is not playing the game and cannot resign.");
         }
         else {
-            String color = playerColor.get().toString();
+            String color = stateChangeResult.playerColor().toString();
             String notificationMessage = username + " resigned the game as the " + color + " player.";
             // send null as the root client so that the messages is delivered to everyone
-            connectionManager.broadcastNotification(null, resignCmd.getGameID(), notificationMessage);
+            connectionManager.broadcastNotification(null, resignCmd.getGameID(), notificationMessage,
+                                                    stateChangeResult.gameData());
         }
     }
 
@@ -159,10 +165,11 @@ public class WebSocketHandler {
             connectionManager.sendLoadGameMessage(null, moveCmd.getGameID(), moveResult.gameData());
             connectionManager.broadcastNotification(ctx, moveCmd.getGameID(),
                     username + " moved " + displayPosition(moveCmd.getMove().getStartPosition()) +
-                            "-" + displayPosition(moveCmd.getMove().getEndPosition()));
+                            "-" + displayPosition(moveCmd.getMove().getEndPosition()), null);
             if (moveResult.gameState() != GameService.GameState.IN_PROGRESS) {
                 connectionManager.broadcastNotification(null, moveCmd.getGameID(),
-                                                        getGameStateMessage(moveResult.gameState(), username));
+                                                        getGameStateMessage(moveResult.gameState(), username),
+                                                        null);
             }
         } catch (GameStateException ex) {
             connectionManager.sendError(ctx, ex.getErrorMessage());

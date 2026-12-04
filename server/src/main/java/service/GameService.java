@@ -6,10 +6,7 @@ import chess.InvalidMoveException;
 import dataaccess.AlreadyTakenException;
 import dataaccess.GameDAO;
 import dataaccess.UnauthorizedException;
-import model.AuthData;
-import model.AuthorizationRequest;
-import model.GameData;
-import model.MoveResult;
+import model.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -108,7 +105,7 @@ public class GameService {
         return gameDAO.getAllGames();
     }
 
-    public Optional<ChessGame.TeamColor> leaveGame(AuthorizationRequest authorizationRequest, int gameID)
+    public PlayerStateChangeResult leaveGame(AuthorizationRequest authorizationRequest, int gameID)
             throws UnauthorizedException, InvalidGameException, GameStateException {
         return validateUserAndGameTakeAction(authorizationRequest, gameID,
                 (username, gameData) -> {
@@ -124,12 +121,17 @@ public class GameService {
                     blackPlayerName = null;
                 }
                 gameDAO.updatePlayerNames(gameData.gameID(), whitePlayerName, blackPlayerName);
+                return new PlayerStateChangeResult(leavingColor.get(),
+                                                    new GameData(gameID, whitePlayerName, blackPlayerName,
+                                                                    gameData.gameName(), gameData.game()));
             }
-            return leavingColor;
+            else {
+                return new PlayerStateChangeResult(leavingColor.orElse(null), null);
+            }
         });
     }
 
-    public Optional<ChessGame.TeamColor> resignGame(AuthorizationRequest authorizationRequest, int gameID)
+    public PlayerStateChangeResult resignGame(AuthorizationRequest authorizationRequest, int gameID)
             throws UnauthorizedException, InvalidGameException, GameStateException {
         return validateUserAndGameTakeAction(authorizationRequest, gameID,
                 (username, gameData) -> {
@@ -140,9 +142,15 @@ public class GameService {
                             throw new IllegalStateException("Game is over so player cannot resign.");
                         }
                         game.setColorResigned(resigningColor.get());
-                        gameDAO.updateGame(gameID, gameData.game());
+                        gameDAO.updateGame(gameData.gameID(), game);
+                        return new PlayerStateChangeResult(resigningColor.get(),
+                                                            new GameData(gameID, gameData.whiteUsername(),
+                                                                    gameData.blackUsername(), gameData.gameName(),
+                                                                    game));
                     }
-                    return resigningColor;
+                    else {
+                        return new PlayerStateChangeResult(null, null);
+                    }
                 });
     }
 
