@@ -13,10 +13,13 @@ import io.javalin.http.HttpStatus;
 import io.javalin.json.JavalinGson;
 
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Server {
 
     private final Javalin javalin;
+    private final Logger logger = Logger.getLogger(Server.class.getName());
 
     public Server() {
         this(new DependencyComposer());
@@ -42,19 +45,19 @@ public class Server {
                 .ws("/ws", ws -> {
                     ws.onConnect(ctx-> {
                         ctx.enableAutomaticPings();
-                        System.out.println("WS Connection established for " + ctx.sessionId());
+                        logger.log(Level.INFO, "WS Connection established for " + ctx.sessionId());
                         webSocketHandler.registerConnection(ctx);
                     });
                     ws.onClose(ctx-> {
-                        System.out.println("WS Connection closed for " + ctx.sessionId());
+                        logger.log(Level.INFO, "WS Connection closed for " + ctx.sessionId());
                         webSocketHandler.closeConnection(ctx);
                     });
                     ws.onMessage(ctx-> {
-                        System.out.println("WS Connection message for " + ctx.sessionId() + " : " + ctx.message());
+                        logger.log(Level.INFO, "WS Connection message for " + ctx.sessionId() + " : " + ctx.message());
                         webSocketHandler.message(ctx);
                     });
                     ws.onError(ctx-> {
-                        System.out.println("WS Connection error for " + ctx.sessionId() + " : " + ctx.error());
+                        logger.log(Level.INFO, "WS Connection error for " + ctx.sessionId() + " : " + ctx.error());
                         webSocketHandler.handleError(ctx);
                     });
                 })
